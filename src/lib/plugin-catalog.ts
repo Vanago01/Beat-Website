@@ -18,6 +18,14 @@ export interface PluginListing {
 }
 
 export const PLUGIN_CATALOG = {
+  voxshimmer: {
+    name: "VOXSHIMMER",
+    category: "Vocal reverb",
+    formats: "VST3 · AU · Windows & Mac",
+    price: null,
+    image: "/plugins/voxshimmer/main.webp",
+    sourceUrl: "https://github.com/Vanago01/VOXSHIMMER-VST",
+  },
   dlay: {
     name: "DLAY",
     category: "Delay",

@@ -211,9 +211,9 @@ Even if a webhook is delayed, the checkout success page verifies the session wit
 
 Create a [Resend](https://resend.com) API key, verify your sending domain, and set `RESEND_API_KEY` and `EMAIL_FROM` (e.g. `VBEATS <orders@yourdomain.com>`). Without them the app runs normally and logs emails instead of sending them. Emails sent: order confirmation (buyer), new sale (seller), beat approved / rejected (seller).
 
-### 5. Plug-in downloads (DLAY)
+### 5. Plug-in downloads (DLAY, VOXSHIMMER)
 
-The DLAY page offers whatever installers it finds in the private `plugin-files` bucket (created by migration 15). To publish a version:
+Each plug-in page offers whatever installers it finds in its folder of the private `plugin-files` bucket (created by migration 15): `dlay` for DLAY, `voxshimmer` for VOXSHIMMER (`VOXSHIMMER-<version>-Windows.zip`, `VOXSHIMMER-<version>-macOS.zip`). The steps are the same for both; for DLAY, to publish a version:
 
 1. Supabase dashboard → **Storage** → `plugin-files` → open the folder `dlay` (create it the first time).
 2. Upload the two archives as the plug-in's build names them: `DLAY-<version>-Windows.zip` and `DLAY-<version>-macOS.zip`. The name tells the site which system and version a file is, so don't rename them (a ` (1)` added by the browser is fine).

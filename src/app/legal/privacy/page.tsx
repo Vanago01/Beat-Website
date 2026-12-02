@@ -36,6 +36,11 @@ export default function PrivacyPage() {
           visible to everyone in the conversation.
         </li>
         <li>
+          Quick Search: the beats you like there go to your Favorites, as with any like. The beats you skip (and roughly how
+          long you listened first) are saved to your account to pick better beats for you; only you can see them, and
+          &ldquo;Start over&rdquo; clears them. Signed out, your likes and skips stay in your browser until you sign in.
+        </li>
+        <li>
           Notifications: when you like a beat, buy or download it for free, follow someone, invite a producer to co-produce or answer
           their invite, the producer or person concerned gets a notification with your name, username and profile picture and the time it happened.
           Taking back a like or a follow removes its notification.

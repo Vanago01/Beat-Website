@@ -16,7 +16,7 @@ const CONSENT_MAX_AGE = 60 * 60 * 24 * 365; // 12 months
 export const CONSENT_EVENT = "vb-consent-change";
 
 /** Local-storage keys that are only kept while "preferences" is allowed. */
-export const PREFERENCE_KEYS = { volume: "nw-volume", exploreView: "nw-explore-view" } as const;
+export const PREFERENCE_KEYS = { volume: "nw-volume", exploreView: "nw-explore-view", quickSearch: "nw-quick-search" } as const;
 
 /** Stored only when the visitor picks it themselves (necessary for showing their choice). */
 export const CURRENCY_KEY = "nw-currency";

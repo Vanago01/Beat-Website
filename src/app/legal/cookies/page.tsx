@@ -18,6 +18,8 @@ const ROWS: { name: string; kind: string; purpose: string; category: string; dur
   { name: CURRENCY_KEY, kind: "Local storage", purpose: "Remembers the display currency you picked (EUR, PLN or USD). Only stored when you choose one.", category: "Necessary", duration: "Until you change it or clear site data" },
   { name: PREFERENCE_KEYS.volume, kind: "Local storage", purpose: "Remembers the player volume.", category: "Preferences", duration: "Until you withdraw consent or clear site data" },
   { name: PREFERENCE_KEYS.exploreView, kind: "Local storage", purpose: "Remembers grid or list view on Explore.", category: "Preferences", duration: "Until you withdraw consent or clear site data" },
+  { name: PREFERENCE_KEYS.quickSearch, kind: "Session storage", purpose: "When you're signed out, keeps the beats you liked and skipped in Quick Search during your visit.", category: "Necessary", duration: "Until you close the tab, or sign in (then they're saved to your account)" },
+  { name: PREFERENCE_KEYS.quickSearch, kind: "Local storage", purpose: "When you're signed out, remembers your Quick Search likes and skips between visits.", category: "Preferences", duration: "Until you sign in, withdraw consent or clear site data" },
 ];
 
 // NOTE FOR THE OWNER: generic starting text — have it reviewed for your jurisdiction before launch.
@@ -56,7 +58,7 @@ export default function CookiesPage() {
           </thead>
           <tbody>
             {ROWS.map((r) => (
-              <tr key={r.name} className="border-b border-white/[0.06] align-top">
+              <tr key={`${r.name}-${r.kind}`} className="border-b border-white/[0.06] align-top">
                 <td className="py-3 pr-4 font-mono text-xs text-white">{r.name}</td>
                 <td className="py-3 pr-4 text-ink-300">{r.kind}</td>
                 <td className="py-3 pr-4">{r.purpose}</td>

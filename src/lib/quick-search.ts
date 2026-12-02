@@ -1,0 +1,153 @@
+/** Quick Search (database update 21): swipe through beats picked for you. */
+
+import type { BeatCard } from "@/lib/types";
+import { PREFERENCE_KEYS, canStorePreferences } from "@/lib/consent";
+import { moodLabel } from "@/lib/constants";
+
+/** Why a beat was picked. */
+export type QuickReason =
+  | { kind: "genre"; value: string; label?: string | null }
+  | { kind: "mood"; value: string }
+  | { kind: "bpm"; value: number }
+  | { kind: "producer"; value: string }
+  | { kind: "popular" }
+  | { kind: "new"; value?: string | null; label?: string | null };
+
+export interface QuickItem extends BeatCard {
+  /** How well it matches your taste, 0–100 (once it has learned a little). */
+  match: number | null;
+  reason: QuickReason | null;
+}
+
+/** What it has learned so far. */
+export interface QuickProfile {
+  likes: number;
+  skips: number;
+  genres: { value: string; label: string }[];
+  moods: string[];
+  avoid: { value: string; label: string }[];
+  bpm: { low: number | null; high: number | null } | null;
+}
+
+export interface QuickDeck {
+  items: QuickItem[];
+  profile: QuickProfile;
+  /** Beats left to hear after these. */
+  remaining: number;
+}
+
+/** Beats fetched at a time; more are fetched when this few are left. */
+export const DECK_SIZE = 6;
+export const REFILL_AT = 2;
+
+/**
+ * Where the preview starts: the biggest lift in energy between 15 and 30
+ * seconds in (usually the drop or the hook), from the beat's waveform. Short
+ * previews start a little way in; without a waveform, at 20 seconds.
+ */
+export function startPoint(beat: Pick<BeatCard, "waveform" | "duration_seconds">) {
+  const duration = beat.duration_seconds ?? 0;
+  if (duration > 0 && duration < 40) return Math.round(Math.min(duration * 0.25, 12) * 10) / 10;
+  const peaks = Array.isArray(beat.waveform) ? beat.waveform.map((p) => Number(p) || 0) : null;
+  if (!peaks || peaks.length < 32 || !duration) return 20;
+  const lo = 15;
+  const hi = Math.min(30, duration - 10);
+  const perSecond = peaks.length / duration;
+  const mean = (from: number, to: number) => {
+    const a = Math.max(0, Math.floor(from * perSecond));
+    const b = Math.min(peaks.length, Math.max(a + 1, Math.ceil(to * perSecond)));
+    let sum = 0;
+    for (let i = a; i < b; i++) sum += peaks[i];
+    return b > a ? sum / (b - a) : 0;
+  };
+  let best = 20;
+  let bestScore = Number.NEGATIVE_INFINITY;
+  for (let t = lo; t <= hi; t += 0.5) {
+    // Louder right after than just before, and loud for a while.
+    const score = 1.5 * (mean(t, t + 4) - mean(t - 3, t)) + mean(t, t + 8);
+    if (score > bestScore + 1e-6) {
+      bestScore = score;
+      best = t;
+    }
+  }
+  // A beat early, so the drop isn't clipped.
+  return Math.max(0, best - 0.5);
+}
+
+/** "Because you like trap", "Close to the tempo you like", "Something new: R&B"… */
+export function reasonText(reason: QuickReason | null | undefined): string | null {
+  if (!reason) return null;
+  switch (reason.kind) {
+    case "genre":
+      return `Because you like ${reason.label || reason.value}`;
+    case "mood":
+      return `Because you like ${moodLabel(reason.value).toLowerCase()} beats`;
+    case "bpm":
+      return `Close to the tempo you like (${reason.value} BPM)`;
+    case "producer":
+      return `More from ${reason.value}`;
+    case "popular":
+      return "Popular right now";
+    case "new":
+      return reason.label ? `Something new: ${reason.label}` : "Something new to try";
+    default:
+      return null;
+  }
+}
+
+// ------------------------------------------------- signed out: this browser
+/** Likes and skips of a visitor who isn't signed in (saved to the account when they sign in). */
+export interface LocalTaste {
+  liked: string[];
+  skipped: string[];
+}
+
+const LIMIT = 300;
+const KEY = PREFERENCE_KEYS.quickSearch;
+
+function parse(raw: string | null): LocalTaste | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<LocalTaste>;
+    const ids = (a: unknown) => (Array.isArray(a) ? a.filter((x): x is string => typeof x === "string").slice(-LIMIT) : []);
+    return { liked: ids(v.liked), skipped: ids(v.skipped) };
+  } catch {
+    return null;
+  }
+}
+
+/** This visit's (session storage), or from earlier visits if preferences may be remembered. */
+export function loadLocalTaste(): LocalTaste {
+  if (typeof window === "undefined") return { liked: [], skipped: [] };
+  let session: LocalTaste | null = null;
+  let saved: LocalTaste | null = null;
+  try {
+    session = parse(window.sessionStorage.getItem(KEY));
+  } catch {}
+  try {
+    if (canStorePreferences()) saved = parse(window.localStorage.getItem(KEY));
+  } catch {}
+  const merged = (a: string[] = [], b: string[] = []) => Array.from(new Set([...a, ...b])).slice(-LIMIT);
+  return { liked: merged(saved?.liked, session?.liked), skipped: merged(saved?.skipped, session?.skipped) };
+}
+
+export function saveLocalTaste(taste: LocalTaste) {
+  if (typeof window === "undefined") return;
+  const value = JSON.stringify({ liked: taste.liked.slice(-LIMIT), skipped: taste.skipped.slice(-LIMIT) });
+  try {
+    window.sessionStorage.setItem(KEY, value);
+  } catch {}
+  try {
+    if (canStorePreferences()) window.localStorage.setItem(KEY, value);
+  } catch {}
+}
+
+export function clearLocalTaste() {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(KEY);
+  } catch {}
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {}
+}

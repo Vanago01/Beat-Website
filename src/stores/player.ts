@@ -39,7 +39,8 @@ interface PlayerState {
   seekTo: number | null;
   error: string | null;
 
-  play: (beat: PlayerBeat, queue?: PlayerBeat[]) => void;
+  /** Plays a beat; `startAt` (seconds) starts it part-way in (Quick Search starts at the drop). */
+  play: (beat: PlayerBeat, queue?: PlayerBeat[], options?: { startAt?: number }) => void;
   toggle: (beat?: PlayerBeat, queue?: PlayerBeat[]) => void;
   pause: () => void;
   resume: () => void;
@@ -75,18 +76,20 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   seekTo: null,
   error: null,
 
-  play: (beat, queue) => {
+  play: (beat, queue, options) => {
     const { current } = get();
     const nextQueue = queue && queue.length ? queue : get().queue.some((b) => b.id === beat.id) ? get().queue : [beat];
+    const startAt = options?.startAt != null && options.startAt > 0 ? options.startAt : null;
     if (current?.id === beat.id) {
-      set({ isPlaying: true, queue: nextQueue });
+      set({ isPlaying: true, queue: nextQueue, ...(startAt != null && { seekTo: startAt, currentTime: startAt }) });
       return;
     }
     set({
       current: beat,
       queue: nextQueue,
       isPlaying: true,
-      currentTime: 0,
+      currentTime: startAt ?? 0,
+      seekTo: startAt,
       duration: beat.duration_seconds ?? 0,
       buffering: true,
       error: null,

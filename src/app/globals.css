@@ -260,6 +260,28 @@
   to { transform: translate3d(-50%, 0, 0); }
 }
 
+/* Quick Search: the card is as big as fits, so Like and Skip stay above the player bar.
+   --qs-chrome is everything above and below the card (top bar, title, buttons, player). */
+.qs-stage {
+  --qs-chrome: 23.5rem;
+  width: min(100%, 440px, max(12rem, calc(100dvh - var(--qs-chrome))));
+}
+@media (min-height: 761px) { .qs-stage { --qs-chrome: 26.5rem; } }
+@media (max-height: 760px) { .qs-wave { display: none; } }
+@media (min-width: 1024px) {
+  .qs-stage { --qs-chrome: 22rem; width: min(440px, max(16rem, calc(100dvh - var(--qs-chrome)))); }
+}
+
+/* Quick Search: a liked or skipped card flies off from where it was let go. */
+@keyframes qs-fly-right {
+  from { transform: translateX(var(--from, 0px)) rotate(var(--rot, 0deg)); opacity: 1; }
+  to { transform: translateX(160%) rotate(26deg); opacity: 0; }
+}
+@keyframes qs-fly-left {
+  from { transform: translateX(var(--from, 0px)) rotate(var(--rot, 0deg)); opacity: 1; }
+  to { transform: translateX(-160%) rotate(-26deg); opacity: 0; }
+}
+
 /* "Typing…" bubble in messages: three dots that bounce one after another. */
 .typing-dots > span {
   animation: typing-dot 1.2s ease-in-out infinite;

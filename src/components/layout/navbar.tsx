@@ -15,9 +15,11 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Shuffle,
   Store,
   User,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { Logo } from "./logo";
 import { SearchOverlay } from "./search-overlay";
@@ -37,6 +39,8 @@ import { cn } from "@/lib/utils";
 interface NavItem {
   href: string;
   label: string;
+  /** Below 1600 px, just this icon (the label is still read out and shown on hover). */
+  icon?: LucideIcon;
   /** What the top bar says below 1440 px, where the full labels don't all fit (tablets in landscape, small laptops). */
   short?: string;
   /** Only in the top bar from 1280 px (the menu always has it). */
@@ -47,6 +51,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   // The logo leads home too, so narrower bars leave this one out.
   { href: "/", label: "Home", fromXl: true },
+  { href: "/quick-search", label: "Quick Search", icon: Shuffle },
   { href: "/beats", label: "Explore Beats", short: "Beats" },
   { href: "/packs", label: "Beat Packs", short: "Packs" },
   { href: "/producers", label: "Producers" },
@@ -286,14 +291,20 @@ function NavbarView({ pathname }: { pathname: string | null }) {
               <Link
                 key={item.href}
                 href={item.href}
-                aria-label={item.short ? item.label : undefined}
+                aria-label={item.short || item.icon ? item.label : undefined}
+                title={item.icon ? item.label : undefined}
                 className={cn(
-                  "relative whitespace-nowrap rounded-full px-2 py-2 text-[13.5px] font-medium transition-colors xl:px-3 min-[1440px]:px-4",
+                  "relative whitespace-nowrap rounded-full px-1.5 py-2 text-[13.5px] font-medium transition-colors xl:px-2.5 min-[1440px]:px-4",
                   item.fromXl && "hidden xl:inline-block",
                   isActive(pathname, item.href) ? "text-white" : "text-ink-300 hover:text-white",
                 )}
               >
-                {item.short ? (
+                {item.icon ? (
+                  <>
+                    <item.icon className="inline h-4 w-4 align-[-3px] min-[1600px]:hidden" aria-hidden />
+                    <span className="hidden min-[1600px]:inline">{item.label}</span>
+                  </>
+                ) : item.short ? (
                   <>
                     <span className="min-[1440px]:hidden">{item.short}</span>
                     <span className="hidden min-[1440px]:inline">{item.label}</span>
@@ -302,7 +313,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
                   item.label
                 )}
                 {isActive(pathname, item.href) && (
-                  <span className="absolute inset-x-2 -bottom-[1px] h-px bg-gradient-to-r from-transparent via-white to-transparent xl:inset-x-3 min-[1440px]:inset-x-4" />
+                  <span className="absolute inset-x-1.5 -bottom-[1px] h-px bg-gradient-to-r from-transparent via-white to-transparent xl:inset-x-2.5 min-[1440px]:inset-x-4" />
                 )}
               </Link>
             ))}

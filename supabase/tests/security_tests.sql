@@ -2007,4 +2007,131 @@ select test.ok(public.mark_notifications_read() > 0, 'marking them read…');
 select test.ok(public.unread_notification_count() = 0, '…clears the count');
 rollback;
 
+-- 69. Quick Search: beats picked for you, learning from your likes and skips.
+-- Fourteen published test beats: trap (~140 BPM), drill (~142) and R&B (~90), by Seller A and B.
+insert into public.beats (id, producer_id, title, slug, genre, bpm, key_note, key_mode, moods, preview_path, mp3_path, status)
+select ('77777777-7777-4777-8777-' || lpad(t.n::text, 12, '0'))::uuid,
+       case when t.n % 2 = 0 then :'sa'::uuid else :'sb'::uuid end,
+       'QS ' || t.g || ' ' || t.n, 'qs-' || t.g || '-' || t.n, t.g, t.bpm, 0, 'minor', t.moods,
+       'qs/' || t.n || '.mp3', 'qs/' || t.n || '-full.mp3', 'draft'
+from (values
+  (1, 'trap', 140, '{dark}'::text[]), (2, 'trap', 141, '{dark}'), (3, 'trap', 139, '{dark}'),
+  (4, 'trap', 140, '{energetic}'), (5, 'trap', 142, '{dark}'), (6, 'trap', 138, '{dark}'),
+  (7, 'drill', 142, '{aggressive}'), (8, 'drill', 143, '{aggressive}'), (9, 'drill', 141, '{aggressive}'), (10, 'drill', 144, '{aggressive}'),
+  (11, 'rnb', 90, '{chill}'), (12, 'rnb', 92, '{chill}'), (13, 'rnb', 88, '{melodic}'), (14, 'rnb', 91, '{chill}')
+) as t(n, g, bpm, moods);
+-- One more trap beat still waiting for review: never shown.
+insert into public.beats (id, producer_id, title, slug, genre, bpm, key_note, key_mode, moods, preview_path, mp3_path, status)
+values ('77777777-7777-4777-8777-000000000015', :'sa', 'QS pending', 'qs-pending-15', 'trap', 140, 0, 'minor', '{dark}', 'qs/15.mp3', 'qs/15-full.mp3', 'draft');
+insert into public.beat_licenses (beat_id, type, name, price_eur, price_pln, price_usd, includes_mp3, enabled, sort_order)
+select b.id, 'basic', 'Basic', 1999, 8499, 2299, true, true, 1 from public.beats b where b.id::text like '77777777-7777-4777-8777-%';
+update public.beats set status = 'published', published_at = now() - ((right(id::text, 2))::int || ' hours')::interval
+ where id::text like '77777777-7777-4777-8777-%' and id <> '77777777-7777-4777-8777-000000000015';
+update public.beats set status = 'pending' where id = '77777777-7777-4777-8777-000000000015';
+select test.ok((select count(*) = 14 from public.beats where id::text like '77777777-7777-4777-8777-%' and status = 'published'),
+  'Quick Search test beats are published');
+select set_config('test.qs', '77777777-7777-4777-8777-', false);
+
+-- The buyer starts afresh, likes three trap beats and skips three drill beats (quickly).
+delete from public.favorites where user_id = :'buyer';
+begin;
+select test.act_as(:'buyer');
+insert into public.favorites (user_id, beat_id)
+select auth.uid(), ('77777777-7777-4777-8777-' || lpad(n::text, 12, '0'))::uuid from generate_series(1, 3) n;
+insert into public.beat_skips (user_id, beat_id, listened_seconds)
+select auth.uid(), ('77777777-7777-4777-8777-' || lpad(n::text, 12, '0'))::uuid, 2 from generate_series(7, 9) n;
+commit;
+
+begin;
+select test.act_as(:'buyer');
+select public.quick_search_deck(null, null, null, 6) as qs \gset
+select test.ok((:'qs'::jsonb -> 'items' -> 0 ->> 'genre') = 'trap', 'Quick Search: after liking trap, a trap beat comes first');
+select test.ok(not exists (select 1 from jsonb_array_elements(:'qs'::jsonb -> 'items') with ordinality i(x, o)
+  where o <= 4 and x ->> 'genre' = 'drill'), 'skipped drill doesn''t come up near the top');
+select test.ok((:'qs'::jsonb -> 'items' -> 0 -> 'reason' ->> 'kind') = 'genre'
+  and (:'qs'::jsonb -> 'items' -> 0 -> 'reason' ->> 'value') = 'trap', 'it says why: you like trap');
+select test.ok((:'qs'::jsonb -> 'items' -> 0 ->> 'match')::int >= 80, 'and how well it matches');
+select test.ok(exists (select 1 from jsonb_array_elements(:'qs'::jsonb -> 'items') x where x -> 'reason' ->> 'kind' = 'new'
+  and x ->> 'genre' not in ('trap', 'drill')), 'something new to try is mixed in');
+select test.ok((:'qs'::jsonb -> 'profile' -> 'genres' -> 0 ->> 'value') = 'trap'
+  and (:'qs'::jsonb -> 'profile' -> 'moods') ? 'dark'
+  and (:'qs'::jsonb -> 'profile' -> 'avoid') @> '[{"value": "drill"}]'
+  and (:'qs'::jsonb -> 'profile' -> 'bpm' ->> 'low')::int between 138 and 141
+  and (:'qs'::jsonb -> 'profile' -> 'bpm' ->> 'high')::int between 139 and 142
+  and (:'qs'::jsonb -> 'profile' ->> 'likes')::int = (select count(*) from public.favorites where user_id = :'buyer')
+  and (:'qs'::jsonb -> 'profile' ->> 'skips')::int = 3,
+  'the taste it learned: trap, dark, about 140 BPM; not drill');
+select public.quick_search_deck(null, null, array[('77777777-7777-4777-8777-' || lpad('4', 12, '0'))::uuid], 20) as qs_all \gset
+select test.ok(not exists (select 1 from jsonb_array_elements(:'qs_all'::jsonb -> 'items') x
+  where x ->> 'id' in (select ('77777777-7777-4777-8777-' || lpad(n::text, 12, '0')) from generate_series(1, 4) n)
+     or x ->> 'id' in (select ('77777777-7777-4777-8777-' || lpad(n::text, 12, '0')) from generate_series(7, 9) n)
+     or x ->> 'id' = '77777777-7777-4777-8777-000000000015'),
+  'never again: liked, skipped, already shown, or not published');
+select test.ok(exists (select 1 from jsonb_array_elements(:'qs_all'::jsonb -> 'items') x where x ->> 'id' = '77777777-7777-4777-8777-000000000010'),
+  'other beats still come up');
+select public.quick_search_deck(null, null, null, 20, true) as qs_again \gset
+select test.ok(exists (select 1 from jsonb_array_elements(:'qs_again'::jsonb -> 'items') x where x ->> 'id' = '77777777-7777-4777-8777-000000000007'),
+  'skipped beats can be heard again once everything is heard');
+rollback;
+
+begin;
+select test.act_as(:'sa');
+select test.ok(not exists (select 1 from jsonb_array_elements(public.quick_search_deck(null, null, null, 20) -> 'items') x
+  where x ->> 'producer_id' = :'sa' or x ->> 'collaborator_id' = :'sa'), 'a producer isn''t shown their own beats');
+rollback;
+
+begin;
+select test.act_as(null);
+select public.quick_search_deck(
+  (select array_agg(('77777777-7777-4777-8777-' || lpad(n::text, 12, '0'))::uuid) from generate_series(1, 3) n),
+  (select array_agg(('77777777-7777-4777-8777-' || lpad(n::text, 12, '0'))::uuid) from generate_series(7, 9) n),
+  null, 6) as qs_anon \gset
+select test.ok((:'qs_anon'::jsonb -> 'items' -> 0 ->> 'genre') = 'trap' and (:'qs_anon'::jsonb -> 'profile' ->> 'likes')::int = 3,
+  'signed out, it learns from the likes and skips kept in the browser');
+do $$ begin
+  perform 1 from public.beat_skips limit 1;
+  perform test.ok(false, 'signed out, nobody can read skips');
+exception when insufficient_privilege then
+  perform test.ok(true, 'signed out, nobody can read skips');
+end $$;
+rollback;
+
+-- Skips are private.
+begin;
+select test.act_as(:'sa');
+select test.ok((select count(*) = 0 from public.beat_skips), 'nobody sees someone else''s skips');
+with d as (delete from public.beat_skips where user_id = :'buyer' returning 1)
+select test.ok((select count(*) = 0 from d), 'nor clears them');
+do $$ begin
+  insert into public.beat_skips (user_id, beat_id) values ((select id from public.profiles where username = 'buyerc'), (current_setting('test.qs') || '000000000011')::uuid);
+  perform test.ok(false, 'nobody records skips for someone else');
+exception when insufficient_privilege then
+  perform test.ok(true, 'nobody records skips for someone else');
+end $$;
+rollback;
+
+-- Liking a beat you skipped forgets the skip.
+begin;
+select test.act_as(:'buyer');
+insert into public.favorites (user_id, beat_id) values (auth.uid(), '77777777-7777-4777-8777-000000000007');
+commit;
+select test.ok((select count(*) = 0 from public.beat_skips where user_id = :'buyer' and beat_id = '77777777-7777-4777-8777-000000000007')
+  and (select count(*) = 2 from public.beat_skips where user_id = :'buyer'), 'liking a skipped beat forgets that skip');
+
+-- Two-factor: a password-only session doesn't use (or show) what the account liked and skipped.
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+values ('44444444-4444-4444-8444-444444444444', :'buyer', 'test authenticator', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXP');
+begin;
+select test.act_as(:'buyer');
+select test.ok((public.quick_search_deck() -> 'profile' ->> 'likes')::int = 0 and (select count(*) = 0 from public.beat_skips),
+  '2FA user: a password-only session gets no personal picks');
+rollback;
+begin;
+select test.act_as(:'buyer', 'aal2');
+select test.ok((public.quick_search_deck() -> 'profile' ->> 'likes')::int = (select count(*) from public.favorites where user_id = :'buyer')
+  and (select count(*) = 2 from public.beat_skips), '2FA user with the code gets them');
+rollback;
+delete from auth.mfa_factors where id = '44444444-4444-4444-8444-444444444444';
+delete from public.beats where id::text like '77777777-7777-4777-8777-%';
+
 \echo '--- all security tests passed ---'

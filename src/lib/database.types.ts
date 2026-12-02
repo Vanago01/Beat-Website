@@ -191,6 +191,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"beat_skips": {
+                  Row: {
+                    "beat_id": string,"created_at": string,"listened_seconds": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "beat_id": string,"created_at"?: string,"listened_seconds"?: number,"user_id": string
+                  }
+                  Update: {
+                    "beat_id"?: string,"created_at"?: string,"listened_seconds"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "beat_skips_beat_id_fkey"
+      columns: ["beat_id"]
+isOneToOne: false
+      referencedRelation: "beat_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "beat_skips_beat_id_fkey"
+      columns: ["beat_id"]
+isOneToOne: false
+      referencedRelation: "beats"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "beat_skips_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"beats": {
                   Row: {
                     "admin_locked": boolean,"approved_at": string | null,"bpm": number | null,"cover_path": string | null,"created_at": string,"description": string | null,"duration_seconds": number | null,"exclusive_buyer_id": string | null,"exclusive_sold_at": string | null,"favorites_count": number,"featured_at": string | null,"genre": string | null,"has_exclusive": boolean,"has_free": boolean,"id": string,"is_featured": boolean,"key_group": number | null,"key_mode": string,"key_note": number,"min_price_eur": number | null,"min_price_pln": number | null,"min_price_usd": number | null,"moods": (string)[],"mp3_path": string | null,"plays_count": number,"preview_path": string | null,"producer_id": string,"published_at": string | null,"rating_avg": number | null,"rating_count": number,"rejection_reason": string | null,"sales_count": number,"search_vector": unknown,"slug": string,"status": Database["public"]['Enums']["beat_status"],"stems_path": string | null,"submitted_at": string | null,"tags": (string)[],"title": string,"updated_at": string,"wav_path": string | null,"waveform": Json | null
@@ -1086,6 +1118,9 @@ isOneToOne: false
                            },
 "prefix_tsquery":
 { Args: { "q": string }; Returns: unknown
+                           },
+"quick_search_deck":
+{ Args: { "p_again"?: boolean,"p_liked"?: (string)[],"p_limit"?: number,"p_seen"?: (string)[],"p_skipped"?: (string)[] }; Returns: Json
                            },
 "react_to_message":
 { Args: { "p_emoji": string,"p_message": string }; Returns: string

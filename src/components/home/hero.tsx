@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Form from "next/form";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, Search, Shuffle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { FeaturedBeat } from "./featured-beat";
 import { formatCompact } from "@/lib/format";
@@ -102,7 +102,10 @@ export function Hero({
             <Link href="/beats" className={buttonVariants({ size: "xl" })}>
               Explore Beats <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/sell" className={buttonVariants({ variant: "secondary", size: "xl" })}>
+            <Link href="/quick-search" className={buttonVariants({ variant: "secondary", size: "xl" })}>
+              <Shuffle className="h-4 w-4" /> Quick Search
+            </Link>
+            <Link href="/sell" className={buttonVariants({ variant: "ghost", size: "xl" })}>
               Start Selling
             </Link>
           </div>

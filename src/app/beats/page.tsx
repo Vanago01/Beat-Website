@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
+import { Shuffle } from "lucide-react";
 import { ExploreView, ResultsSkeleton } from "@/components/explore/explore-view";
 import { Skeleton } from "@/components/ui/misc";
 import { getGenres, searchBeatsCached } from "@/lib/data/catalog";
@@ -42,7 +44,15 @@ export default function ExplorePage({ searchParams }: PageProps<"/beats">) {
         <p className="max-w-xl text-ink-300">
           Dial in the exact tempo, key and vibe. Every filter works together instantly — preview anything with one click.
         </p>
-        <ExploreSwitch active="beats" />
+        <div className="flex flex-wrap items-center gap-3">
+          <ExploreSwitch active="beats" />
+          <Link
+            href="/quick-search"
+            className="inline-flex h-12 items-center gap-2 rounded-full border border-white/[0.08] px-5 text-sm font-semibold text-ink-200 transition hover:border-white/25 hover:text-white"
+          >
+            <Shuffle className="h-4 w-4" aria-hidden /> Not sure? Try Quick Search
+          </Link>
+        </div>
       </header>
       <Suspense fallback={<ExploreFallback />}>
         <Results searchParams={searchParams} />

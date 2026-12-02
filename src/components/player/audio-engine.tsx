@@ -26,6 +26,8 @@ function alreadyCounted(id: string) {
 export function AudioEngine() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const playTimer = useRef<number | null>(null);
+  /** A jump waiting for the new file's length to be known. */
+  const pendingSeek = useRef<(() => void) | null>(null);
 
   const current = usePlayer((s) => s.current);
   const isPlaying = usePlayer((s) => s.isPlaying);
@@ -101,6 +103,9 @@ export function AudioEngine() {
       audio.load();
       return;
     }
+    // A jump meant for the previous beat doesn't apply to this one.
+    if (pendingSeek.current) audio.removeEventListener("loadedmetadata", pendingSeek.current);
+    pendingSeek.current = null;
     const src = previewUrl(current.preview_path);
     if (!src) {
       toast.error("No preview available for this beat yet.");
@@ -160,9 +165,24 @@ export function AudioEngine() {
   useEffect(() => {
     const audio = audioRef.current;
     if (seekTo == null || !audio) return;
-    try {
-      audio.currentTime = seekTo;
-    } catch {}
+    const target = seekTo;
+    const apply = () => {
+      try {
+        audio.currentTime = target;
+      } catch {}
+    };
+    if (pendingSeek.current) audio.removeEventListener("loadedmetadata", pendingSeek.current);
+    pendingSeek.current = null;
+    apply();
+    // Before the file's length is known some browsers (Safari) drop the jump: repeat it once it is.
+    if (audio.readyState < 1) {
+      const once = () => {
+        pendingSeek.current = null;
+        apply();
+      };
+      pendingSeek.current = once;
+      audio.addEventListener("loadedmetadata", once, { once: true });
+    }
     usePlayer.getState()._consumeSeek();
   }, [seekTo]);
 

@@ -62,10 +62,24 @@ const FEATURES = [
   },
 ];
 
+// Three to a row, then the other two families of sounds, two to a row (`wide`): the
+// picture at the top of the page is a lead, and each family has a colour of its own.
 const GALLERY = [
-  { src: "/plugins/voicesynth/notes.webp", alt: "The NOTES view of VoiceSynth", caption: "NOTES: what you sang, as notes you can edit" },
-  { src: "/plugins/voicesynth/design.webp", alt: "The DESIGN view of VoiceSynth", caption: "DESIGN: drag the pictures to shape the sound" },
-  { src: "/plugins/voicesynth/sounds.webp", alt: "The list of sounds of VoiceSynth", caption: "123 sounds in three families" },
+  { src: "/plugins/voicesynth/notes.webp", alt: "The NOTES view of VoiceSynth", caption: "NOTES: what you sang, as notes you can edit", wide: false },
+  { src: "/plugins/voicesynth/design.webp", alt: "The DESIGN view of VoiceSynth", caption: "DESIGN: drag the pictures to shape the sound", wide: false },
+  { src: "/plugins/voicesynth/sounds.webp", alt: "The list of sounds of VoiceSynth", caption: "123 sounds in three families", wide: false },
+  {
+    src: "/plugins/voicesynth/bass.webp",
+    alt: "VoiceSynth playing a bass, Wobble Bass, in the orange of the basses",
+    caption: "BASS: 40 basses, from 808s to wobbles (here Wobble Bass)",
+    wide: true,
+  },
+  {
+    src: "/plugins/voicesynth/synth.webp",
+    alt: "VoiceSynth playing a pad, Pad Synth, in the blue of the synths, holding the notes that were sung",
+    caption: "SYNTH: 43 pads, keys, bells and arpeggios (here Pad Synth)",
+    wide: true,
+  },
 ];
 
 const INSTALL = [
@@ -190,10 +204,10 @@ export default async function VoiceSynthPage() {
       </section>
 
       <section className="mx-auto mt-20 max-w-[1400px] px-4 sm:px-6 lg:px-8" aria-label="More of VoiceSynth">
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-6">
           {GALLERY.map((shot) => (
-            <figure key={shot.src}>
-              <Screenshot src={shot.src} alt={shot.alt} sizes="(min-width: 768px) 33vw, 100vw" />
+            <figure key={shot.src} className={shot.wide ? "md:col-span-3" : "md:col-span-2"}>
+              <Screenshot src={shot.src} alt={shot.alt} sizes={shot.wide ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 33vw, 100vw"} />
               <figcaption className="mt-3 text-sm text-ink-300">{shot.caption}</figcaption>
             </figure>
           ))}

@@ -2134,4 +2134,102 @@ rollback;
 delete from auth.mfa_factors where id = '44444444-4444-4444-8444-444444444444';
 delete from public.beats where id::text like '77777777-7777-4777-8777-%';
 
+-- 70. Plug-ins that cost money: purchases are written by the server, read by
+-- their buyer and by admins. Only a paid one unlocks the download.
+begin;
+set local role service_role;
+insert into public.plugin_purchases (buyer_id, buyer_email, plugin, currency, amount, list_amount, status, paid_at, stripe_payment_intent_id)
+values (:'buyer', 'buyerc@test.local', 'voicesynth', 'usd', 2500, 5000, 'paid', now(), 'pi_test_plugin_1'),
+       (:'buyer', 'buyerc@test.local', 'voicesynth', 'usd', 2500, 5000, 'canceled', null, null),
+       (:'sa', 'sellera@test.local', 'voicesynth', 'eur', 2200, 4400, 'pending', null, null);
+commit;
+begin;
+select test.act_as(:'buyer');
+select test.ok((select count(*) = 2 from public.plugin_purchases), 'a member sees their own plug-in purchases');
+select test.ok((select count(*) = 1 from public.plugin_purchases where buyer_id = auth.uid() and plugin = 'voicesynth' and status = 'paid'),
+  'a paid one is what unlocks the download');
+select test.ok((select count(*) = 0 from public.plugin_purchases where buyer_id <> auth.uid()), 'and nobody else''s');
+do $$ begin
+  insert into public.plugin_purchases (buyer_id, buyer_email, plugin, currency, amount, status)
+  values (auth.uid(), 'buyerc@test.local', 'dlay', 'usd', 0, 'paid');
+  perform test.ok(false, 'members can''t give themselves a plug-in');
+exception when insufficient_privilege then perform test.ok(true, 'members can''t give themselves a plug-in');
+end $$;
+do $$ begin
+  update public.plugin_purchases set status = 'paid' where buyer_id = auth.uid();
+  perform test.ok(false, 'nor mark a purchase as paid');
+exception when insufficient_privilege then perform test.ok(true, 'nor mark a purchase as paid');
+end $$;
+do $$ begin
+  delete from public.plugin_purchases where buyer_id = auth.uid();
+  perform test.ok(false, 'nor delete one');
+exception when insufficient_privilege then perform test.ok(true, 'nor delete one');
+end $$;
+rollback;
+begin;
+select test.act_as(:'sa');
+select test.ok((select count(*) = 1 and bool_and(status = 'pending') from public.plugin_purchases),
+  'someone who hasn''t paid yet doesn''t own it');
+rollback;
+begin;
+select test.act_as(:'owner', 'aal2');
+select test.ok((select count(*) = 3 from public.plugin_purchases), 'an admin sees every plug-in purchase');
+select test.ok((select min(purchase_number) >= 5001 from public.plugin_purchases), 'purchases are numbered');
+select test.ok((select sales = 1 and revenue = 2500 from public.plugin_sales_stats() where plugin = 'voicesynth' and currency = 'usd'),
+  'totals: how many were sold and what came in');
+select test.ok((select count(*) = 1 from public.plugin_sales_stats()), 'only paid purchases count');
+rollback;
+begin;
+select test.act_as(:'owner', 'aal1');
+select test.ok((select count(*) = 0 from public.plugin_purchases), 'an admin needs the two-factor sign-in to see them');
+rollback;
+begin;
+select test.act_as(null);
+do $$ declare n int; begin
+  select count(*) into n from public.plugin_purchases;
+  perform test.ok(n = 0, 'visitors can''t see purchases');
+exception when insufficient_privilege then perform test.ok(true, 'visitors can''t see purchases');
+end $$;
+rollback;
+begin;
+set local role service_role;
+do $$ begin
+  insert into public.plugin_purchases (buyer_id, buyer_email, plugin, currency, amount, status)
+  values (current_setting('test.buyer')::uuid, 'buyerc@test.local', 'voicesynth', 'eur', 2200, 'paid');
+  perform test.ok(false, 'a plug-in can''t be owned twice');
+exception when unique_violation then perform test.ok(true, 'a plug-in can''t be owned twice');
+end $$;
+do $$ begin
+  update public.plugin_purchases set status = 'paid' where buyer_id = current_setting('test.buyer')::uuid and status = 'canceled';
+  perform test.ok(false, 'a second payment can''t be recorded as paid');
+exception when unique_violation then perform test.ok(true, 'a second payment can''t be recorded as paid');
+end $$;
+do $$ begin
+  insert into public.plugin_purchases (buyer_id, buyer_email, plugin, currency, amount, status)
+  values (current_setting('test.buyer')::uuid, 'buyerc@test.local', 'voicesynth', 'usd', 2500, 'shipped');
+  perform test.ok(false, 'only known states are recorded');
+exception when check_violation then perform test.ok(true, 'only known states are recorded');
+end $$;
+do $$ begin
+  update public.plugin_purchases set refunded_amount = amount + 1 where status = 'paid';
+  perform test.ok(false, 'a refund can''t be more than what was paid');
+exception when check_violation then perform test.ok(true, 'a refund can''t be more than what was paid');
+end $$;
+rollback;
+begin;
+set local role service_role;
+update public.plugin_purchases set status = 'refunded', refunded_amount = amount, refunded_at = now()
+ where stripe_payment_intent_id = 'pi_test_plugin_1';
+commit;
+select test.ok((select count(*) = 0 from public.plugin_purchases where buyer_id = :'buyer' and status = 'paid'),
+  'refunded, the plug-in is no longer the buyer''s');
+begin;
+set local role service_role;
+insert into public.plugin_purchases (buyer_id, buyer_email, plugin, currency, amount, status, paid_at)
+values (:'buyer', 'buyerc@test.local', 'voicesynth', 'usd', 2500, 'paid', now());
+commit;
+select test.ok((select count(*) = 1 from public.plugin_purchases where buyer_id = :'buyer' and plugin = 'voicesynth' and status = 'paid'),
+  'and can be bought again');
+delete from public.plugin_purchases;
+
 \echo '--- all security tests passed ---'

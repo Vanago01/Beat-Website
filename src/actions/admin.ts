@@ -8,6 +8,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getStripe, PaymentsNotConfiguredError } from "@/lib/stripe";
 import { isStripeConfigured } from "@/lib/server-env";
 import { applyRefund } from "@/lib/orders";
+import { applyPluginRefund } from "@/lib/plugin-purchases";
 import { payoutPendingEarnings } from "@/lib/payouts";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -207,6 +208,48 @@ export async function refundOrder(orderId: string): Promise<ActionResult> {
       if (error) return { ok: false, error: error.message };
     }
     updateTag("beats");
+    return { ok: true };
+  });
+}
+
+/** Refunds a plug-in purchase in full through Stripe; the plug-in is then no longer the buyer's. */
+export async function refundPluginPurchase(purchaseId: string): Promise<ActionResult> {
+  return guard(async () => {
+    if (!uuid.safeParse(purchaseId).success) return { ok: false, error: "Invalid purchase" };
+    const admin = createSupabaseAdminClient();
+    const { data: purchase } = await admin
+      .from("plugin_purchases")
+      .select("id, status, amount, refunded_amount, stripe_payment_intent_id")
+      .eq("id", purchaseId)
+      .maybeSingle();
+    if (!purchase) return { ok: false, error: "Purchase not found" };
+    if (purchase.status !== "paid") return { ok: false, error: "Only paid purchases can be refunded." };
+
+    if (purchase.amount > 0) {
+      if (!purchase.stripe_payment_intent_id) return { ok: false, error: "This purchase has no Stripe payment to refund." };
+      if (!isStripeConfigured()) return { ok: false, error: new PaymentsNotConfiguredError().message };
+      const remaining = purchase.amount - purchase.refunded_amount;
+      if (remaining > 0) {
+        await getStripe().refunds.create(
+          {
+            payment_intent: purchase.stripe_payment_intent_id,
+            amount: remaining,
+            reason: "requested_by_customer",
+            metadata: { plugin_purchase_id: purchase.id, initiated_by: "admin" },
+          },
+          { idempotencyKey: `admin-plugin-refund-${purchase.id}-${purchase.refunded_amount}` },
+        );
+      }
+      await applyPluginRefund(purchase.stripe_payment_intent_id, purchase.amount);
+    } else {
+      // Given without a payment: just take it back.
+      const { error } = await admin
+        .from("plugin_purchases")
+        .update({ status: "refunded", refunded_at: new Date().toISOString() })
+        .eq("id", purchase.id)
+        .eq("status", "paid");
+      if (error) return { ok: false, error: error.message };
+    }
     return { ok: true };
   });
 }

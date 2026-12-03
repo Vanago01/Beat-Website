@@ -677,6 +677,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"plugin_purchases": {
+                  Row: {
+                    "amount": number,"buyer_email": string,"buyer_id": string | null,"confirmation_sent_at": string | null,"created_at": string,"currency": Database["public"]['Enums']["currency_code"],"id": string,"list_amount": number | null,"paid_at": string | null,"plugin": string,"purchase_number": number,"refunded_amount": number,"refunded_at": string | null,"status": string,"stripe_checkout_session_id": string | null,"stripe_payment_intent_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"buyer_email": string,"buyer_id"?: string | null,"confirmation_sent_at"?: string | null,"created_at"?: string,"currency": Database["public"]['Enums']["currency_code"],"id"?: string,"list_amount"?: number | null,"paid_at"?: string | null,"plugin": string,"purchase_number"?: never,"refunded_amount"?: number,"refunded_at"?: string | null,"status"?: string,"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"buyer_email"?: string,"buyer_id"?: string | null,"confirmation_sent_at"?: string | null,"created_at"?: string,"currency"?: Database["public"]['Enums']["currency_code"],"id"?: string,"list_amount"?: number | null,"paid_at"?: string | null,"plugin"?: string,"purchase_number"?: never,"refunded_amount"?: number,"refunded_at"?: string | null,"status"?: string,"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "plugin_purchases_buyer_id_fkey"
+      columns: ["buyer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_path": string | null,"banner_path": string | null,"bio": string | null,"created_at": string,"display_name": string | null,"id": string,"is_featured": boolean,"is_verified": boolean,"license_defaults": Json | null,"location": string | null,"producer_name": string | null,"role": Database["public"]['Enums']["user_role"],"seller_since": string | null,"social_links": NonNullable<Json>,"updated_at": string,"username": string
@@ -1111,6 +1131,11 @@ isOneToOne: false
 "plugin_download_stats":
 { Args: Record<PropertyKey, never>; Returns: {
               "downloads": number,"people": number,"plugin": string
+            }[]
+                           },
+"plugin_sales_stats":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "currency": Database["public"]['Enums']["currency_code"],"plugin": string,"revenue": number,"sales": number
             }[]
                            },
 "post_conversation_event":

@@ -1,33 +1,74 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { Price } from "@/components/beats/price";
 import { pluginHref, type PluginListItem } from "@/lib/plugin-catalog";
 
-/** A plug-in in the /plugins list: its picture, then its name and price, then what it is. */
+/**
+ * A plug-in in the /plugins list: its window, whole, on two blocks of its own
+ * colour; then what it is, its name, a few words, its price. On hover the card
+ * lifts, the window comes forward and the blocks drift apart (on phones, a tap
+ * presses it in a little).
+ */
 export function PluginCard({ plugin, eager }: { plugin: PluginListItem; eager?: boolean }) {
   return (
-    <Link href={pluginHref(plugin.slug)} className="group block rounded-2xl focus-visible:outline-offset-4">
-      <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-900 shadow-[0_30px_90px_-50px_color-mix(in_oklab,var(--color-accent)_60%,transparent)] transition duration-500 group-hover:-translate-y-0.5 group-hover:border-white/[0.16]">
-        <Image
-          src={plugin.image}
-          alt=""
-          fill
-          sizes="(min-width: 1400px) 440px, (min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
-          loading={eager ? "eager" : "lazy"}
-          className="object-cover transition duration-700 group-hover:scale-[1.03]"
+    <Link
+      href={pluginHref(plugin.slug)}
+      style={{ "--plugin": plugin.color } as CSSProperties}
+      className="group relative flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-white/[0.07] bg-ink-900/70 transition duration-500 ease-out hover:-translate-y-1.5 hover:border-white/[0.15] hover:shadow-[0_36px_80px_-42px_var(--plugin)] focus-visible:outline-offset-4 active:scale-[0.985]"
+      data-testid="plugin-card"
+    >
+      {/* The stage: a soft glow of the plug-in's colour, two blocks, and the window on top. */}
+      <div className="relative aspect-[16/11] overflow-hidden bg-[radial-gradient(110%_80%_at_50%_15%,color-mix(in_oklab,var(--plugin)_18%,transparent),transparent_72%)]">
+        <span
+          aria-hidden
+          className="absolute left-[38%] top-[8%] h-[54%] w-[44%] rounded-[4px] bg-[var(--plugin)] transition-transform duration-700 ease-out group-hover:-translate-y-2 group-hover:translate-x-3"
         />
-      </div>
-      <div className="mt-4 flex items-baseline justify-between gap-3 px-0.5">
-        <h2 className="truncate font-display text-xl font-bold tracking-[-0.02em] text-ink-50 group-hover:text-white">{plugin.name}</h2>
-        {plugin.price ? (
-          <Price eur={plugin.price.eur} pln={plugin.price.pln} usd={plugin.price.usd} className="shrink-0 text-[15px] font-semibold text-ink-50" />
-        ) : (
-          <span className="shrink-0 text-[15px] font-semibold text-ink-50">Free</span>
+        <span
+          aria-hidden
+          className="absolute bottom-[7%] left-[7%] h-[44%] w-[50%] rounded-[4px] bg-[color-mix(in_oklab,var(--plugin)_72%,black)] transition-transform duration-700 ease-out group-hover:-translate-x-3 group-hover:translate-y-2"
+        />
+        {/* A little lower than centre: room for the label above, even when the window comes forward. */}
+        <div className="absolute inset-x-[10%] bottom-[13%] top-[17%] flex items-center justify-center">
+          <Image
+            src={plugin.image}
+            width={plugin.imageSize.width}
+            height={plugin.imageSize.height}
+            alt={`The ${plugin.name} plug-in`}
+            sizes="(min-width: 1400px) 350px, (min-width: 1024px) 26vw, (min-width: 640px) 38vw, 80vw"
+            loading={eager ? "eager" : "lazy"}
+            className="h-auto max-h-full w-auto max-w-full rounded-[10px] shadow-[0_28px_50px_-20px_rgba(0,0,0,0.8),0_0_0_1px_rgba(0,0,0,0.25)] transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
+          />
+        </div>
+        {plugin.badge && (
+          <span className="absolute left-4 top-4 rounded-full bg-ink-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-950">
+            {plugin.badge}
+          </span>
         )}
       </div>
-      <p className="mt-1 truncate px-0.5 text-[13px] text-ink-400">
-        {plugin.category} · {plugin.formats}
-      </p>
+
+      <div className="flex flex-1 flex-col px-6 pb-6 pt-5">
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.22em] text-ink-400">{plugin.category}</p>
+        <h2 className="mt-2 font-display text-[1.75rem] font-extrabold leading-none tracking-[-0.03em] text-ink-50">{plugin.name}</h2>
+        <p className="mt-2 text-[15px] leading-snug text-ink-300">{plugin.tagline}</p>
+        <div className="mt-auto flex items-end justify-between gap-4 pt-6">
+          <div className="min-w-0">
+            {plugin.price ? (
+              <Price eur={plugin.price.eur} pln={plugin.price.pln} usd={plugin.price.usd} className="text-base font-semibold text-ink-50" />
+            ) : (
+              <p className="text-base font-semibold text-ink-50">Free for members</p>
+            )}
+            <p className="mt-0.5 truncate text-xs text-ink-400">{plugin.formats}</p>
+          </div>
+          <span
+            aria-hidden
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/[0.12] text-ink-100 transition duration-300 group-hover:border-transparent group-hover:bg-[var(--plugin)] group-hover:text-[#fff]"
+          >
+            <ArrowUpRight className="h-[18px] w-[18px] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </span>
+        </div>
+      </div>
     </Link>
   );
 }

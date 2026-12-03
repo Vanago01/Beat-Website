@@ -11,8 +11,19 @@ export interface PluginListing {
   formats: string;
   /** Price in cents / grosze in each currency; null for a free plug-in. */
   price: { eur: number; pln: number; usd: number } | null;
-  /** The picture on its card, shown 16:9 (a screenshot works well). */
+  /**
+   * The picture on its card: a screenshot cropped to the plug-in's window
+   * (nothing around it), shown whole on the card. Any shape works.
+   */
   image: string;
+  /** The picture's size in pixels. */
+  imageSize: { width: number; height: number };
+  /** A few words under its name, e.g. "Creative delay that bends time". */
+  tagline: string;
+  /** Its own colour (from its design), for the shapes behind it on the card. */
+  color: string;
+  /** A small label on its card, e.g. "New". */
+  badge?: string;
   /** Where its source code is, for open-source plug-ins. */
   sourceUrl?: string;
 }
@@ -23,7 +34,11 @@ export const PLUGIN_CATALOG = {
     category: "Vocal reverb",
     formats: "VST3 · AU · Windows & Mac",
     price: null,
-    image: "/plugins/voxshimmer/main.webp",
+    image: "/plugins/voxshimmer/card.webp",
+    imageSize: { width: 1523, height: 975 },
+    tagline: "Ethereal shimmer for vocals",
+    color: "#9b6bff",
+    badge: "New",
     sourceUrl: "https://github.com/Vanago01/VOXSHIMMER-VST",
   },
   dlay: {
@@ -32,6 +47,9 @@ export const PLUGIN_CATALOG = {
     formats: "VST3 · AU · Windows & Mac",
     price: null,
     image: "/plugins/dlay/time.webp",
+    imageSize: { width: 1920, height: 1080 },
+    tagline: "Creative delay that bends time",
+    color: "#ee5ea9",
     sourceUrl: "https://github.com/Vanago01/DLAY-VST",
   },
 } as const satisfies Record<string, PluginListing>;

@@ -71,6 +71,7 @@ Built with **Next.js 16 (App Router, Cache Components)**, **Supabase** (Auth, Po
 **Plug-ins**
 - A page for DLAY, the site's own free delay plug-in (`/plugins/dlay`): screenshots, what is inside and how to install it. It is linked from the home page, the footer and (on wide screens) the top bar.
 - The installers are for members. A visitor is asked to sign in or sign up and comes straight back to the page; a member gets the newest file for Windows or Mac with one click.
+- A plug-in can cost money (VoiceSynth, `/plugins/voicesynth`): its page and its card show the price, with the price before a discount crossed out. A member pays once by card (Stripe Checkout), comes back to the page and downloads it there from then on; the purchase is in their order history, a confirmation goes out by email, and Admin → Orders → Plug-in sales lists every purchase with a refund button.
 
 **Appearance**
 - Dark or light theme and seven accent colours (Account → Settings; black & white by default), remembered per device and applied before the page paints.
@@ -99,10 +100,11 @@ Authorization is enforced **in the database**, never only in the UI:
 | Messages | Only the two people in a conversation can read it (administrators can't either). Messages are written only through `send_message()`: 1–2,000 characters, at most 20 a minute and 500 a day per person, and 30 new conversations a day. A block stops messages in both directions and isn't visible to the blocked person. Photos and videos are in a private bucket: only the two people in the conversation can upload (into their own folder) and open them, and `send_message()` checks every file. Reactions go through `react_to_message()` (members only, 60 a minute). “Delivered” and “Seen” times are only visible to the two people in the conversation, and nobody can mark messages delivered for someone else; each person's deleted and pinned state stays private. |
 | Following | You can only follow (and unfollow) as yourself. Anyone can be followed, except across a block (blocking removes the follows between two people). Who follows whom is public, like on other social sites. |
 | Plug-in downloads | The installers are in a private bucket with no storage policy at all, so nothing reaches them through the API. `/api/plugins/<plugin>/download` checks the session on the server (a password-only session of someone with two-factor set up is sent to enter the code first) and only then hands out a 60-second signed link. |
+| Plug-in purchases | For a plug-in with a price, that address also checks that the member bought it (a paid row in `plugin_purchases`). Those rows are written only by the server: the price comes from the catalog in the code, never from the browser; the purchase becomes paid when Stripe confirms the payment (webhook, or the buyer coming back from the payment page: whichever is first, the other finds it done). Members can read their own purchases and change none; a member can own a plug-in once, and a second payment for the same one is refunded automatically. A full refund takes the download away again. |
 | HTTP headers | Content-Security-Policy (scripts only from the site, no plugins/framing/foreign form targets, network and media limited to the site and Supabase), HSTS, `X-Frame-Options`, `Cross-Origin-Opener-Policy`, a restrictive `Permissions-Policy`, `nosniff`. |
 | Cookies | Only necessary cookies by default; preferences (currency, volume, view) are stored after consent from the cookie banner. No advertising or tracking cookies. Policy at `/legal/cookies`. |
 
-`supabase/tests/security_tests.sql` contains 255 assertions covering these rules (role escalation, cross-seller edits, file-path hijacking, self-approval, browser access to order functions, exclusive races, refunds, two-factor enforcement, message privacy, blocking and rate limits, beat packs, collaborations and split payouts, following and blocking, reactions, private photos and videos, pins, delivery receipts, the private plug-in bucket, the website fee, drafts…).
+`supabase/tests/security_tests.sql` contains 255 assertions covering these rules (role escalation, cross-seller edits, file-path hijacking, self-approval, browser access to order functions, exclusive races, refunds, two-factor enforcement, message privacy, blocking and rate limits, beat packs, collaborations and split payouts, following and blocking, reactions, private photos and videos, pins, delivery receipts, the private plug-in bucket, plug-in purchases, the website fee, drafts…).
 
 ---
 
@@ -155,8 +157,8 @@ SUPABASE_SECRET_KEY=<local secret key> npm run test:db
    npx supabase db push
    ```
    This creates all tables, policies, functions, storage buckets and storage policies.
-   *Without the CLI:* open **SQL Editor** and run each file in `supabase/migrations` in order (1 → 21). Every file can safely be run again.
-   File 8 (`…_messages.sql`) also turns on Realtime for the `messages` table, which live messages need (Database → Publications → `supabase_realtime` should list `messages` and `conversation_members`). File 13 (`…_social_and_chat.sql`) adds `message_reactions` to it and creates the private `message-media` bucket for photos and videos in messages; file 14 (`…_follow_anyone_and_receipts.sql`) adds `conversation_receipts` (live “Delivered” and “Seen”). File 15 (`…_plugin_downloads.sql`) creates the private `plugin-files` bucket for the plug-in installers (see *Plug-in downloads* below). File 16 (`…_buyer_fee_and_drafts.sql`) switches to the buyer-paid website fee (10%; producers keep 100%) and allows drafts without a genre or BPM. File 17 (`…_beat_likes.sql`) lets producers see who liked their beats. File 18 (`…_typing_indicator.sql`) adds the Realtime rules for “typing…” in messages: only a conversation's two members can use its private channel. File 19 (`…_plugin_download_log.sql`) records who downloaded each plug-in (Admin → Orders → Plug-in downloads). File 20 (`…_groups_beats_in_chat_notifications.sql`) adds group chats (name, picture, adding and removing people), pinned messages, sending beats in messages, and notifications (likes, sales, free downloads, follows, collaboration invites and beat reviews); it adds `notifications` to the Realtime publication for the live bell. File 21 (`…_quick_search.sql`) adds Quick Search: the private `beat_skips` table and `quick_search_deck()`, which picks the next beats from what someone liked and skipped.
+   *Without the CLI:* open **SQL Editor** and run each file in `supabase/migrations` in order (1 → 22). Every file can safely be run again.
+   File 8 (`…_messages.sql`) also turns on Realtime for the `messages` table, which live messages need (Database → Publications → `supabase_realtime` should list `messages` and `conversation_members`). File 13 (`…_social_and_chat.sql`) adds `message_reactions` to it and creates the private `message-media` bucket for photos and videos in messages; file 14 (`…_follow_anyone_and_receipts.sql`) adds `conversation_receipts` (live “Delivered” and “Seen”). File 15 (`…_plugin_downloads.sql`) creates the private `plugin-files` bucket for the plug-in installers (see *Plug-in downloads* below). File 16 (`…_buyer_fee_and_drafts.sql`) switches to the buyer-paid website fee (10%; producers keep 100%) and allows drafts without a genre or BPM. File 17 (`…_beat_likes.sql`) lets producers see who liked their beats. File 18 (`…_typing_indicator.sql`) adds the Realtime rules for “typing…” in messages: only a conversation's two members can use its private channel. File 19 (`…_plugin_download_log.sql`) records who downloaded each plug-in (Admin → Orders → Plug-in downloads). File 20 (`…_groups_beats_in_chat_notifications.sql`) adds group chats (name, picture, adding and removing people), pinned messages, sending beats in messages, and notifications (likes, sales, free downloads, follows, collaboration invites and beat reviews); it adds `notifications` to the Realtime publication for the live bell. File 21 (`…_quick_search.sql`) adds Quick Search: the private `beat_skips` table and `quick_search_deck()`, which picks the next beats from what someone liked and skipped. File 22 (`…_plugin_purchases.sql`) adds `plugin_purchases` for plug-ins that cost money (see *Plug-in downloads* below); until it is run, a paid plug-in's page shows its price but the Buy button says that plug-in sales aren't set up yet.
 3. **Authentication → URL Configuration**: set *Site URL* to your domain (e.g. `https://yourdomain.com`) and add `https://yourdomain.com/**` to *Redirect URLs*.
 4. **Authentication → Email**: keep “Confirm email” on. Configure a custom SMTP sender for production volumes. Under **Multi-Factor**, keep **TOTP (App Authenticator)** enabled.
    *Optional (recommended):* to let users confirm on a different device than they signed up on, change the email templates’ link to
@@ -205,15 +207,15 @@ where user_id = (select id from auth.users where email = 'you@example.com');
    stripe listen --forward-to localhost:3000/api/webhooks/stripe
    ```
 
-Even if a webhook is delayed, the checkout success page verifies the session with Stripe and fulfils the order (idempotently).
+Even if a webhook is delayed, the checkout success page verifies the session with Stripe and fulfils the order (idempotently). Plug-in purchases use the same endpoint and the same events, and their own return address (`/api/plugins/<plugin>/purchased`) does the same check.
 
 ### 4. Email (order confirmations)
 
 Create a [Resend](https://resend.com) API key, verify your sending domain, and set `RESEND_API_KEY` and `EMAIL_FROM` (e.g. `VBEATS <orders@yourdomain.com>`). Without them the app runs normally and logs emails instead of sending them. Emails sent: order confirmation (buyer), new sale (seller), beat approved / rejected (seller).
 
-### 5. Plug-in downloads (DLAY, VOXSHIMMER)
+### 5. Plug-in downloads (DLAY, VOXSHIMMER, VoiceSynth)
 
-Each plug-in page offers whatever installers it finds in its folder of the private `plugin-files` bucket (created by migration 15): `dlay` for DLAY, `voxshimmer` for VOXSHIMMER (`VOXSHIMMER-<version>-Windows.zip`, `VOXSHIMMER-<version>-macOS.zip`). The steps are the same for both; for DLAY, to publish a version:
+Each plug-in page offers whatever installers it finds in its folder of the private `plugin-files` bucket (created by migration 15): `dlay` for DLAY, `voxshimmer` for VOXSHIMMER (`VOXSHIMMER-<version>-Windows.zip`, `VOXSHIMMER-<version>-macOS.zip`), `voicesynth` for VoiceSynth (`VoiceSynth-<version>-Windows.zip`, `VoiceSynth-<version>-macOS.zip`). The steps are the same for all of them; for DLAY, to publish a version:
 
 1. Supabase dashboard → **Storage** → `plugin-files` → open the folder `dlay` (create it the first time).
 2. Upload the two archives as the plug-in's build names them: `DLAY-<version>-Windows.zip` and `DLAY-<version>-macOS.zip`. The name tells the site which system and version a file is, so don't rename them (a ` (1)` added by the browser is fine).
@@ -223,6 +225,14 @@ Within a few minutes the page offers the highest version it finds for each syste
 **Update notices in the plug-ins.** When a producer opens a plug-in in their DAW, it asks `/api/plugins/<plugin>/latest` (at most every 6 hours), which answers with the highest version in the bucket, e.g. `{"plugin":"voxshimmer","name":"VOXSHIMMER","version":"1.1.0","versions":{"windows":"1.1.0","macos":"1.1.0"},"page":"…/plugins/voxshimmer"}`. If that is newer than the plug-in's own version, the plug-in shows a notice with **Later** (asks again in a day) and **Update** (opens `/plugins/<plugin>?update=<version>#download`, where the page shows the download and three steps: download, close the DAW, run the installer). So to release an update: raise the version in the plug-in's `CMakeLists.txt` (`project(VOXSHIMMER VERSION …)`), build, and upload the new archives as above. Only builds that have the update check will show the notice, so producers install the first such build themselves.
 
 `/plugins` lists every plug-in in `src/lib/plugin-catalog.ts` with its picture, name and price. A new plug-in needs an entry there (name, kind, formats, price or `null` for free, a 16:9 picture in `public/plugins/<slug>/`), its own page at `src/app/plugins/<slug>/page.tsx` and its installers in a `<slug>` folder in the bucket.
+
+**A plug-in that costs money** (VoiceSynth). In the catalog, `price` is what it costs in each currency (cents / grosze) and `listPrice`, when there is a discount, what it cost before: the card and the page show the price with the old one crossed out and how much is taken off. VoiceSynth is $25 instead of $50 (€22 instead of €44, 95 zł instead of 190 zł); to change a price, change those numbers. Its page uses `<PluginPurchase>` where the free ones use `<PluginDownload>`: a visitor is asked to sign in, a member sees **Buy**, pays on Stripe's page and comes back to the downloads. What it needs:
+
+- database update 22 (`plugin_purchases`);
+- Stripe set up as in step 3, with its webhook (the same endpoint and events as for beats);
+- the installers in the bucket, as above. Nobody who hasn't bought it can download them: `/api/plugins/<plugin>/download` checks the purchase. Until a file is there, the page says “Coming soon” and nothing can be bought; with one system's file only, it says which system it is for.
+
+The whole price is the site's: there is no website fee on top and no producer share. Purchases are in **Admin → Orders → Plug-in sales**, each with a **Refund** button (the money goes back through Stripe and the plug-in leaves the buyer's account; a refund made in the Stripe dashboard does the same). Administrators signed in with two-factor can download a paid plug-in without buying it, to try the page. To give someone a plug-in, add a row to `plugin_purchases` in the Supabase table editor: their `buyer_id` (their id in `profiles`) and `buyer_email`, `plugin` (e.g. `voicesynth`), a `currency`, `amount` 0 and `status` `paid`.
 
 ### 6. Deploy (Vercel recommended)
 
@@ -248,7 +258,7 @@ Within a few minutes the page offers the highest version it finds for each syste
 ```
 src/
   app/                 routes (marketplace, account, dashboard = producer studio, admin, api)
-  actions/             server actions (beats, packs, collaborations, checkout, profile, seller, admin, reviews)
+  actions/             server actions (beats, packs, collaborations, checkout, plug-in checkout, profile, seller, admin, reviews)
   components/          UI (player, beats, explore filters, studio, admin, layout, ui primitives)
   lib/
     data/catalog.ts    cached public queries ("use cache" + tags)
@@ -256,6 +266,7 @@ src/
     license-pdf.ts     license agreement PDF generator
     plugin-catalog.ts  the plug-ins listed on /plugins (name, price, picture)
     plugins.ts         plug-in installers in the private bucket (newest version per system)
+    plugin-purchases.ts  plug-ins that cost money: who owns one, payments confirmed, refunds
     supabase/          browser / server / service-role / public clients + session proxy
   stores/              client state (player, cart, currency, favorites, messages)
   proxy.ts             session refresh + route protection

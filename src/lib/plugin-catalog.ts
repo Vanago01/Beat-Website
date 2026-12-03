@@ -3,14 +3,28 @@
  * entry here, its page at /plugins/<slug>, and its installers in the plug-in
  * bucket under <slug>/ (see README, "Plug-in downloads").
  */
+export interface PluginPrices {
+  eur: number;
+  pln: number;
+  usd: number;
+}
+
 export interface PluginListing {
   name: string;
   /** What kind of plug-in it is, e.g. "Delay" or "Reverb". */
   category: string;
   /** Formats and systems, e.g. "VST3 · AU · Windows & Mac". */
   formats: string;
-  /** Price in cents / grosze in each currency; null for a free plug-in. */
-  price: { eur: number; pln: number; usd: number } | null;
+  /**
+   * Price in cents / grosze in each currency; null for a free plug-in. A plug-in
+   * with a price is bought once (card payment) and only then downloaded.
+   */
+  price: PluginPrices | null;
+  /**
+   * What it cost before the discount, in each currency: shown crossed out next
+   * to the price, with how much is taken off. Leave out when there is no discount.
+   */
+  listPrice?: PluginPrices;
   /**
    * The picture on its card: a screenshot cropped to the plug-in's window
    * (nothing around it), shown whole on the card. Any shape works.
@@ -29,6 +43,20 @@ export interface PluginListing {
 }
 
 export const PLUGIN_CATALOG = {
+  voicesynth: {
+    name: "VoiceSynth",
+    category: "Voice to instrument",
+    formats: "VST3 · AU · Windows & Mac",
+    // $25 instead of $50. The euro and złoty prices are the same amounts at the
+    // site's own rates (€1 = $1.15 = 4.25 zł), rounded to whole euros and złoty.
+    price: { eur: 2200, pln: 9500, usd: 2500 },
+    listPrice: { eur: 4400, pln: 19000, usd: 5000 },
+    image: "/plugins/voicesynth/main.webp",
+    imageSize: { width: 1600, height: 1025 },
+    tagline: "Sing it. Hear a synthesizer.",
+    color: "#2fd3c7",
+    badge: "50% off",
+  },
   voxshimmer: {
     name: "VOXSHIMMER",
     category: "Vocal reverb",
@@ -61,3 +89,9 @@ export type PluginListItem = PluginListing & { slug: PluginSlug };
 export const PLUGIN_LIST: PluginListItem[] = (Object.keys(PLUGIN_CATALOG) as PluginSlug[]).map((slug) => ({ slug, ...PLUGIN_CATALOG[slug] }));
 
 export const pluginHref = (slug: PluginSlug) => `/plugins/${slug}`;
+
+/** How much is taken off the price before the discount, in whole percent (0 without a discount). */
+export function discountPercent(price: number | null | undefined, listPrice: number | null | undefined) {
+  if (!price || !listPrice || listPrice <= price) return 0;
+  return Math.round((1 - price / listPrice) * 100);
+}

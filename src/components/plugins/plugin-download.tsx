@@ -29,8 +29,9 @@ function fileLine(file: PluginDownloadInfo | undefined) {
  * Download buttons of a plug-in. Members get the files; visitors are asked to sign in
  * first and come straight back here. The check itself is made on the server
  * (/api/plugins/<plugin>/download) - this only decides what to show.
+ * `note` replaces the line under the buttons (a plug-in that was bought isn't "free for members").
  */
-export function PluginDownload({ plugin, files }: { plugin: string; files: Files }) {
+export function PluginDownload({ plugin, files, note: memberNote }: { plugin: string; files: Files; note?: string }) {
   const { user, loading } = useAuth();
   const params = useSearchParams();
   // set by the download address when it could not hand out the file
@@ -156,7 +157,7 @@ export function PluginDownload({ plugin, files }: { plugin: string; files: Files
             That download could not be prepared. Please try again in a minute.
           </>
         ) : available ? (
-          "Free for members. Use it in any music, commercial or not."
+          (memberNote ?? "Free for members. Use it in any music, commercial or not.")
         ) : (
           "The installers are on their way. Check back soon."
         )}

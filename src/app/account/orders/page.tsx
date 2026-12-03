@@ -8,6 +8,7 @@ import { Badge, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/account/page-skeleton";
 import { formatDateTime, formatPrice } from "@/lib/format";
+import { PLUGIN_CATALOG, pluginHref, type PluginSlug } from "@/lib/plugin-catalog";
 import type { Currency } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Order history", robots: { index: false } };
@@ -22,22 +23,65 @@ const STATUS: Record<string, { label: string; tone: "success" | "warning" | "dan
 };
 
 async function Orders() {
-  await requireViewer("/account/orders");
+  const viewer = await requireViewer("/account/orders");
   const supabase = await createSupabaseServerClient();
-  const { data: orders } = await supabase
-    .from("orders")
-    // All order columns: service_fee only exists with database update 16.
-    .select("*, order_items(id, beat_title, license_name, price, producer_name)")
-    .neq("status", "canceled")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const [{ data: orderRows }, { data: pluginRows }] = await Promise.all([
+    supabase
+      .from("orders")
+      // All order columns: service_fee only exists with database update 16.
+      .select("*, order_items(id, beat_title, license_name, price, producer_name)")
+      .neq("status", "canceled")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    // Plug-ins that were bought (database update 22; without it there are none).
+    supabase
+      .from("plugin_purchases")
+      .select("id, purchase_number, plugin, status, currency, amount, refunded_amount, created_at, paid_at")
+      .eq("buyer_id", viewer.id)
+      .in("status", ["paid", "refunded"])
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
+  const orders = orderRows ?? [];
+  const plugins = pluginRows ?? [];
 
-  if (!orders?.length) {
+  if (!orders.length && !plugins.length) {
     return <EmptyState icon={<Receipt className="h-6 w-6" />} title="No orders yet" description="Your purchase history will show up here." action={<Link href="/beats" className={buttonVariants()}>Find your next beat</Link>} />;
   }
 
   return (
     <ul className="space-y-3">
+      {plugins.map((p) => {
+        const s = STATUS[p.status] ?? STATUS.pending;
+        const known = Object.hasOwn(PLUGIN_CATALOG, p.plugin) ? (p.plugin as PluginSlug) : null;
+        return (
+          <li key={p.id} className="glass rounded-3xl p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-display text-lg font-bold">Purchase #{p.purchase_number}</p>
+                <p className="text-xs text-ink-400">{formatDateTime(p.paid_at ?? p.created_at)}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Badge tone={s.tone}>{s.label}</Badge>
+                <span className="text-xl font-semibold tracking-tight">{p.amount === 0 ? "Free" : formatPrice(p.amount, p.currency, { exact: true })}</span>
+              </div>
+            </div>
+            <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/[0.06] py-3 text-sm">
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{known ? PLUGIN_CATALOG[known].name : p.plugin}</span>
+                <span className="block truncate text-xs text-ink-400">Plug-in{known ? ` · ${PLUGIN_CATALOG[known].formats}` : ""}</span>
+              </span>
+              <span className="shrink-0 tabular-nums text-ink-200">{p.amount === 0 ? "Free" : formatPrice(p.amount, p.currency, { exact: true })}</span>
+            </div>
+            {p.refunded_amount > 0 && <p className="mt-2 text-xs text-warning">Refunded: {formatPrice(p.refunded_amount, p.currency, { exact: true })}</p>}
+            {p.status === "paid" && known && (
+              <Link href={`${pluginHref(known)}#download`} className="mt-3 inline-block text-sm text-accent-300 hover:text-white">
+                Go to the download →
+              </Link>
+            )}
+          </li>
+        );
+      })}
       {orders.map((o) => {
         const s = STATUS[o.status] ?? STATUS.pending;
         const currency = o.currency as Currency;

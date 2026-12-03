@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { RefundButton } from "@/components/admin/admin-actions";
 import { PluginDownloadList } from "@/components/admin/plugin-downloads";
+import { PluginSalesList } from "@/components/admin/plugin-sales";
 import { PageSkeleton } from "@/components/account/page-skeleton";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
@@ -20,7 +21,9 @@ const FILTERS = [
   { value: "pending", label: "Pending" },
   { value: "failed", label: "Failed / canceled" },
   { value: "all", label: "All" },
-  // Free plug-in downloads, listed like orders (who downloaded what, and when).
+  // Plug-ins that were bought (database update 22), with their own refund button.
+  { value: "plugin-sales", label: "Plug-in sales" },
+  // Plug-in downloads, listed like orders (who downloaded what, and when).
   { value: "plugins", label: "Plug-in downloads" },
 ];
 const PAGE = 50;
@@ -49,6 +52,14 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
       <>
         {tabs}
         <PluginDownloadList page={page} />
+      </>
+    );
+  }
+  if (filter === "plugin-sales") {
+    return (
+      <>
+        {tabs}
+        <PluginSalesList page={page} />
       </>
     );
   }

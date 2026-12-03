@@ -5,11 +5,13 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isPluginPlatform, newestPerPlatform } from "@/lib/plugin-files";
 import { isPluginSlug, listPluginFiles, PLUGIN_BUCKET } from "@/lib/plugins";
 import { recordPluginDownload } from "@/lib/plugin-downloads";
+import { canDownloadPlugin } from "@/lib/plugin-purchases";
 
 /**
- * Members-only download of a plug-in installer: checks the session, then redirects to a
- * 60-second signed link to the newest file for the visitor's system. The bucket itself is
- * private, so this is the only way to the files. Each download is recorded for admins.
+ * Members-only download of a plug-in installer: checks the session (and, for a plug-in
+ * that costs money, that the member bought it), then redirects to a 60-second signed
+ * link to the newest file for the visitor's system. The bucket itself is private, so
+ * this is the only way to the files. Each download is recorded for admins.
  */
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/plugins/[plugin]/download">) {
   const { plugin } = await ctx.params;
@@ -36,6 +38,13 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/plugins/
   };
 
   try {
+    // A plug-in that costs money is for those who bought it; the page offers it to the others.
+    if (!(await canDownloadPlugin(viewer, plugin))) {
+      const res = NextResponse.redirect(new URL(`${page}?download=buy#download`, request.url), 303);
+      res.headers.set("Cache-Control", "private, no-store");
+      return res;
+    }
+
     const file = newestPerPlatform(await listPluginFiles(plugin))[platform];
     if (!file) return sorry();
 

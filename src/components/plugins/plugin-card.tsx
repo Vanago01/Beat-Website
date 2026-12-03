@@ -55,7 +55,16 @@ export function PluginCard({ plugin, eager }: { plugin: PluginListItem; eager?: 
         <div className="mt-auto flex items-end justify-between gap-4 pt-6">
           <div className="min-w-0">
             {plugin.price ? (
-              <Price eur={plugin.price.eur} pln={plugin.price.pln} usd={plugin.price.usd} className="text-base font-semibold text-ink-50" />
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <Price eur={plugin.price.eur} pln={plugin.price.pln} usd={plugin.price.usd} className="text-base font-semibold text-ink-50" />
+                {plugin.listPrice && (
+                  // what it cost before the discount
+                  <s className="text-sm text-ink-400">
+                    <span className="sr-only">instead of </span>
+                    <Price eur={plugin.listPrice.eur} pln={plugin.listPrice.pln} usd={plugin.listPrice.usd} />
+                  </s>
+                )}
+              </p>
             ) : (
               <p className="text-base font-semibold text-ink-50">Free for members</p>
             )}

@@ -37,12 +37,20 @@ const FILE_NAME = /^([a-z0-9]+)-(\d{1,4}(?:\.\d{1,4}){0,3})-(windows|macos)(?: ?
 
 const SYSTEM_IN_NAME: Record<PluginPlatform, string> = { windows: "Windows", macos: "macOS" };
 
-/** What a file in the bucket is, and the tidy name it is handed out under. */
-export function parsePluginFileName(name: string): { platform: PluginPlatform; version: string; downloadName: string } | null {
+/**
+ * What a file in the bucket is, and the tidy name it is handed out under. `product`
+ * is the name in front of the version: whose installer the file says it is.
+ */
+export function parsePluginFileName(name: string): { product: string; platform: PluginPlatform; version: string; downloadName: string } | null {
   const match = FILE_NAME.exec(name);
   if (!match) return null;
   const platform = match[3].toLowerCase() as PluginPlatform;
-  return { version: match[2], platform, downloadName: `${match[1]}-${match[2]}-${SYSTEM_IN_NAME[platform]}.${match[4].toLowerCase()}` };
+  return { product: match[1], version: match[2], platform, downloadName: `${match[1]}-${match[2]}-${SYSTEM_IN_NAME[platform]}.${match[4].toLowerCase()}` };
+}
+
+/** A plug-in's name as file names spell it: "VOXSHIMMER", "Vox Shimmer" and "vox-shimmer" are one name. */
+export function fileNameKey(text: string) {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 /** Compares "1.10.0" and "1.9" the way people read them. Negative when a is older than b. */

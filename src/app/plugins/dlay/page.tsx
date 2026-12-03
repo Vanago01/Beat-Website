@@ -131,7 +131,7 @@ export default async function DlayPage() {
           </dl>
         </div>
 
-        <aside className="lg:pt-6" aria-labelledby="download-heading">
+        <aside id="download" className="scroll-mt-24 lg:pt-6" aria-labelledby="download-heading">
           <div className="glass-strong rounded-3xl p-6 sm:p-8">
             <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent-300">Members only</p>
             <h2 id="download-heading" className="mt-3 font-display text-3xl font-extrabold tracking-[-0.03em]">

@@ -24,6 +24,11 @@ export default function PrivacyPage() {
           version, and when. Only the site&apos;s administrators can see this.
         </li>
         <li>
+          Plug-in update checks: when you open one of our plug-ins in your DAW, it asks this website, at most every few hours, which
+          version is the newest, so it can tell you about updates. It sends only which plug-in it is: nothing about you, your
+          account, your computer or your music, and we don&apos;t record these checks.
+        </li>
+        <li>
           Messages: the text of direct messages you send and receive, when they were sent and read, and the people you block.
           Only you and the person you&apos;re talking to can read a conversation. While you write a message, the other person sees
           that you&apos;re typing (this isn&apos;t stored). If you delete a conversation it disappears from your account; the other

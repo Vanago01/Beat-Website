@@ -220,6 +220,8 @@ Each plug-in page offers whatever installers it finds in its folder of the priva
 
 Within a few minutes the page offers the highest version it finds for each system; older files can stay or be deleted. Until a system has a file, its button says “Coming soon”. The free plan's 50 MB cap per file is enough for both archives. The server needs `SUPABASE_SECRET_KEY` to read the bucket, as it does for purchased files.
 
+**Update notices in the plug-ins.** When a producer opens a plug-in in their DAW, it asks `/api/plugins/<plugin>/latest` (at most every 6 hours), which answers with the highest version in the bucket, e.g. `{"plugin":"voxshimmer","name":"VOXSHIMMER","version":"1.1.0","versions":{"windows":"1.1.0","macos":"1.1.0"},"page":"…/plugins/voxshimmer"}`. If that is newer than the plug-in's own version, the plug-in shows a notice with **Later** (asks again in a day) and **Update** (opens `/plugins/<plugin>?update=<version>#download`, where the page shows the download and three steps: download, close the DAW, run the installer). So to release an update: raise the version in the plug-in's `CMakeLists.txt` (`project(VOXSHIMMER VERSION …)`), build, and upload the new archives as above. Only builds that have the update check will show the notice, so producers install the first such build themselves.
+
 `/plugins` lists every plug-in in `src/lib/plugin-catalog.ts` with its picture, name and price. A new plug-in needs an entry there (name, kind, formats, price or `null` for free, a 16:9 picture in `public/plugins/<slug>/`), its own page at `src/app/plugins/<slug>/page.tsx` and its installers in a `<slug>` folder in the bucket.
 
 ### 6. Deploy (Vercel recommended)

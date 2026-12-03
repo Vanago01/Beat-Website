@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, CircleAlert, Download, LockKeyhole } from "lucide-react";
+import { Check, CircleAlert, Download, LockKeyhole, RefreshCw } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/misc";
@@ -32,8 +32,12 @@ function fileLine(file: PluginDownloadInfo | undefined) {
  */
 export function PluginDownload({ plugin, files }: { plugin: string; files: Files }) {
   const { user, loading } = useAuth();
+  const params = useSearchParams();
   // set by the download address when it could not hand out the file
-  const failed = useSearchParams().get("download") === "failed";
+  const failed = params.get("download") === "failed";
+  // set by the plug-in's "Update" button: the version it found
+  const update = params.get("update");
+  const updateTo = update && /^\d{1,4}(\.\d{1,4}){0,3}$/.test(update) ? update : null;
   const [own, setOwn] = useState<PluginPlatform | null>(null);
   const [started, setStarted] = useState<PluginPlatform | null>(null);
 
@@ -41,17 +45,41 @@ export function PluginDownload({ plugin, files }: { plugin: string; files: Files
     setOwn(ownPlatform());
   }, []);
 
+  // Opened from the plug-in's Update button, or back from signing in: bring the download into view.
+  useEffect(() => {
+    const card = updateTo && document.getElementById("download");
+    if (!card) return;
+    const top = card.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight / 2) card.scrollIntoView({ block: "start" });
+  }, [updateTo]);
+
   const page = `/plugins/${plugin}`;
-  const next = encodeURIComponent(page);
+  // Back here after signing in (with the update steps, if that's why they came).
+  const next = encodeURIComponent(updateTo ? `${page}?update=${updateTo}` : page);
+  const note = updateTo && (
+    <div className="mb-5 rounded-2xl border border-accent/30 bg-accent/10 p-4 text-sm" data-testid="update-note">
+      <p className="flex items-center gap-2 font-semibold text-ink-50">
+        <RefreshCw className="h-4 w-4 shrink-0" aria-hidden /> Updating to version {updateTo}
+      </p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 leading-relaxed text-ink-200">
+        <li>{user ? "Download it for your computer below." : "Sign in, then download it for your computer."}</li>
+        <li>Close your DAW.</li>
+        <li>Run the installer and open your DAW again. Your projects keep their settings.</li>
+      </ol>
+    </div>
+  );
   // the visitor's own system first
   const platforms = [...PLUGIN_PLATFORMS].sort((a, b) => Number(b === own) - Number(a === own));
   const available = PLUGIN_PLATFORMS.some((platform) => files[platform]);
 
   if (loading) {
     return (
-      <div className="grid gap-3" aria-busy>
-        <Skeleton className="h-14 rounded-full" />
-        <Skeleton className="h-14 rounded-full" />
+      <div>
+        {note}
+        <div className="grid gap-3" aria-busy>
+          <Skeleton className="h-14 rounded-full" />
+          <Skeleton className="h-14 rounded-full" />
+        </div>
       </div>
     );
   }
@@ -59,6 +87,7 @@ export function PluginDownload({ plugin, files }: { plugin: string; files: Files
   if (!user) {
     return (
       <div>
+        {note}
         <Link href={`/login?next=${next}`} className={buttonVariants({ variant: "accent", size: "xl", className: "w-full" })}>
           <LockKeyhole className="h-[18px] w-[18px]" aria-hidden />
           Sign in to download
@@ -83,6 +112,7 @@ export function PluginDownload({ plugin, files }: { plugin: string; files: Files
 
   return (
     <div>
+      {note}
       <div className="grid gap-3">
         {platforms.map((platform, index) => {
           const file = files[platform];

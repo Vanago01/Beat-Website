@@ -45,6 +45,8 @@ interface NavItem {
   short?: string;
   /** Only in the top bar from 1280 px (the menu always has it). */
   fromXl?: boolean;
+  /** Pages without a link of their own that light this one up. */
+  also?: readonly string[];
 }
 
 // From 1024 px every page is in the top bar; below that, in the menu.
@@ -52,16 +54,16 @@ const NAV: NavItem[] = [
   // The logo leads home too, so narrower bars leave this one out.
   { href: "/", label: "Home", fromXl: true },
   { href: "/quick-search", label: "Quick Search", icon: Shuffle },
-  { href: "/beats", label: "Explore Beats", short: "Beats" },
-  { href: "/packs", label: "Beat Packs", short: "Packs" },
+  // Beat packs are part of Explore (its Beats | Beat packs switch), not a link of their own.
+  { href: "/beats", label: "Explore Beats", short: "Beats", also: ["/packs"] },
   { href: "/producers", label: "Producers" },
   { href: "/sell", label: "Sell Beats" },
   { href: "/plugins", label: "Plugins" },
 ];
 
-function isActive(pathname: string | null, href: string) {
+function isActive(pathname: string | null, href: string, also: readonly string[] = []) {
   if (!pathname) return false;
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  return [href, ...also].some((h) => (h === "/" ? pathname === "/" : pathname === h || pathname.startsWith(`${h}/`)));
 }
 
 function CartButton() {
@@ -296,7 +298,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
                 className={cn(
                   "relative whitespace-nowrap rounded-full px-1.5 py-2 text-[13.5px] font-medium transition-colors xl:px-2.5 min-[1440px]:px-4",
                   item.fromXl && "hidden xl:inline-block",
-                  isActive(pathname, item.href) ? "text-white" : "text-ink-300 hover:text-white",
+                  isActive(pathname, item.href, item.also) ? "text-white" : "text-ink-300 hover:text-white",
                 )}
               >
                 {item.icon ? (
@@ -312,7 +314,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
                 ) : (
                   item.label
                 )}
-                {isActive(pathname, item.href) && (
+                {isActive(pathname, item.href, item.also) && (
                   <span className="absolute inset-x-1.5 -bottom-[1px] h-px bg-gradient-to-r from-transparent via-white to-transparent xl:inset-x-2.5 min-[1440px]:inset-x-4" />
                 )}
               </Link>
@@ -390,7 +392,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
               href={item.href}
               className={cn(
                 "flex items-center justify-between rounded-2xl px-4 py-3.5 font-display text-2xl font-bold tracking-tight transition",
-                isActive(pathname, item.href) ? "bg-white/[0.06] text-white" : "text-ink-200 hover:bg-white/[0.04]",
+                isActive(pathname, item.href, item.also) ? "bg-white/[0.06] text-white" : "text-ink-200 hover:bg-white/[0.04]",
               )}
             >
               {item.label}

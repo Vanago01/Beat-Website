@@ -218,7 +218,7 @@ Create a [Resend](https://resend.com) API key, verify your sending domain, and s
 Each plug-in page offers whatever installers it finds in its folder of the private `plugin-files` bucket (created by migration 15): `dlay` for DLAY, `voxshimmer` for VOXSHIMMER (`VOXSHIMMER-<version>-Windows.zip`, `VOXSHIMMER-<version>-macOS.zip`), `voicesynth` for VoiceSynth (`VoiceSynth-<version>-Windows.zip`, `VoiceSynth-<version>-macOS.zip`). The steps are the same for all of them; for DLAY, to publish a version:
 
 1. Supabase dashboard → **Storage** → `plugin-files` → open the folder `dlay` (create it the first time).
-2. Upload the two archives as the plug-in's build names them: `DLAY-<version>-Windows.zip` and `DLAY-<version>-macOS.zip`. The name tells the site which system and version a file is, so don't rename them (a ` (1)` added by the browser is fine).
+2. Upload the two archives as the plug-in's build names them: `DLAY-<version>-Windows.zip` and `DLAY-<version>-macOS.zip`. The name tells the site which system and version a file is, so don't rename them (a ` (1)` added by the browser is fine). It also tells the site whose installer a file is: one that carries another plug-in's name (`VOXSHIMMER-…` uploaded into `voicesynth`, say) is ignored, and a plug-in that costs money offers only files that carry its own name. A file put in the wrong folder shows as “Coming soon”, never as the wrong plug-in; the server's log names it.
 
 Within a few minutes the page offers the highest version it finds for each system; older files can stay or be deleted. Until a system has a file, its button says “Coming soon”. The free plan's 50 MB cap per file is enough for both archives. The server needs `SUPABASE_SECRET_KEY` to read the bucket, as it does for purchased files.
 

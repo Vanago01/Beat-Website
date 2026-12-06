@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Check, ImagePlus, Info, Library, Plus, Send, Sparkles, Tag, Upload, X } from "lucide-react";
@@ -78,17 +78,7 @@ function initialLicenses(existing: PackLicense[] | undefined, rates: PriceRates)
   });
 }
 
-export function PackForm({
-  producerId,
-  pack,
-  packBeatIds = [],
-  packLicenses,
-  library: initialLibrary,
-  genres,
-  rates,
-  licenseDefaults,
-  canSelfPublish,
-}: {
+interface PackFormProps {
   producerId: string;
   pack?: EditablePack | null;
   packBeatIds?: string[];
@@ -98,6 +88,46 @@ export function PackForm({
   rates: PriceRates;
   licenseDefaults: unknown;
   canSelfPublish: boolean;
+}
+
+/**
+ * Make a new beat pack, or edit one.
+ *
+ * Like the beat form: the page is kept as you left it while a pack is being put together, and once
+ * a new pack is saved, the form starts over as you leave the page, so the next pack starts empty.
+ */
+export function PackForm(props: PackFormProps) {
+  const [round, setRound] = useState(0);
+  const startOver = useRef(false);
+
+  // Runs as the page is hidden (or closed), so the saved pack is never shown again.
+  useLayoutEffect(
+    () => () => {
+      if (!startOver.current) return;
+      startOver.current = false;
+      setRound((r) => r + 1);
+    },
+    [],
+  );
+
+  if (props.pack) return <PackEditor {...props} />;
+  return <PackEditor key={`${props.producerId}:${round}`} {...props} onSaved={() => (startOver.current = true)} />;
+}
+
+function PackEditor({
+  producerId,
+  pack,
+  packBeatIds = [],
+  packLicenses,
+  library: initialLibrary,
+  genres,
+  rates,
+  licenseDefaults,
+  canSelfPublish,
+  onSaved,
+}: PackFormProps & {
+  /** A new pack was saved. */
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const [packId] = useState(() => pack?.id ?? crypto.randomUUID());
@@ -118,6 +148,18 @@ export function PackForm({
   const coverAbort = useRef<AbortController | null>(null);
 
   useEffect(() => () => coverAbort.current?.abort(), []);
+
+  // The page is kept between visits: beats uploaded since it was opened join the list when it's
+  // shown again with the producer's latest beats.
+  const shownLibrary = useRef(initialLibrary);
+  useEffect(() => {
+    if (shownLibrary.current === initialLibrary) return;
+    shownLibrary.current = initialLibrary;
+    setLibrary((list) => {
+      const latest = new Set(initialLibrary.map((b) => b.id));
+      return [...initialLibrary, ...list.filter((b) => !latest.has(b.id))];
+    });
+  }, [initialLibrary]);
 
   const byId = useMemo(() => new Map(library.map((b) => [b.id, b])), [library]);
   const beats = beatIds.map((id) => byId.get(id)).filter((b): b is PackBeat => !!b);
@@ -214,6 +256,11 @@ export function PackForm({
       toast.success(s === "published" ? "Pack published — it's live in the marketplace" : s === "pending" ? "Pack submitted for review" : "Pack saved as a draft", {
         description: s === "pending" ? "It goes live with its beats once an admin approves it." : undefined,
       });
+      if (pack) {
+        // The page stays as it is for a while: a cover uploaded in this visit is the pack's own now,
+        // so replacing it later keeps it until the pack is saved again.
+        setCover((c) => (c?.status === "done" ? { ...c, existing: true } : c));
+      } else onSaved?.();
       router.push("/dashboard/packs");
       router.refresh();
     });

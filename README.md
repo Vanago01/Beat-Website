@@ -280,3 +280,4 @@ supabase/
 - Prices are stored per license in EUR, PLN and USD (minor units) — no runtime conversion at checkout. USD prices are suggested from EUR at the rate in Admin → Settings; producers can override them.
 - Beats with sales cannot be hard-deleted; they are archived so buyers keep their downloads.
 - Free downloads deliver the tagged preview and are recorded as zero-value orders.
+- Next.js keeps recently visited pages alive, as they were left (Cache Components). A beat or pack still being filled in is there when the producer comes back to Upload; once one is saved, the form starts over (with a new id) as the page is left, so the next upload starts empty (`BeatForm`, `PackForm`).

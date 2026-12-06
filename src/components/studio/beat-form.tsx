@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FileArchive, FileAudio, ImagePlus, Info, Music, Send, Sparkles, Waves } from "lucide-react";
@@ -35,6 +35,16 @@ const SPEC: Record<Kind, { bucket: Bucket; accept: string; max: number; types: R
   wav: { bucket: "beat-files", accept: "audio/wav,audio/x-wav,.wav,.aif,.aiff,.flac", max: 500 * 1024 ** 2, types: /\.(wav|aiff?|flac)$/i, label: "WAV" },
   stems: { bucket: "beat-files", accept: ".zip,.rar,.7z,application/zip", max: 500 * 1024 ** 2, types: /\.(zip|rar|7z)$/i, label: "Stems" },
 };
+
+/** The form's files once the beat is saved: every uploaded one belongs to the beat. */
+function asSaved(files: Record<Kind, FileState | null>) {
+  const saved = { ...files };
+  for (const kind of Object.keys(saved) as Kind[]) {
+    const f = saved[kind];
+    if (f?.status === "done") saved[kind] = { ...f, existing: true };
+  }
+  return saved;
+}
 
 export function mergeLicenses(saved: unknown, rates: PriceRates): LicenseDraft[] {
   const list = Array.isArray(saved) ? (saved as Partial<LicenseDraft>[]) : [];
@@ -77,7 +87,45 @@ export interface BeatFormProps {
   collaboration?: Collaboration | null;
 }
 
-export function BeatForm({
+/**
+ * Upload a new beat, or edit one.
+ *
+ * Next.js keeps a page alive for a while after you leave it, as you left it, so a beat that is
+ * still being filled in is there when you come back. Once a new beat is saved, though, the form
+ * starts over as you leave the page: the next upload starts empty, as a new beat, instead of
+ * showing (and saving over) the one just saved.
+ */
+export function BeatForm(props: BeatFormProps) {
+  const [round, setRound] = useState(0);
+  // Default licenses saved with the last beat (the page's copy of them is from before that).
+  const [savedDefaults, setSavedDefaults] = useState<LicenseDraft[] | null>(null);
+  const startOver = useRef<{ defaults: LicenseDraft[] | null } | null>(null);
+
+  // Runs as the page is hidden (or closed), so the saved beat is never shown again.
+  useLayoutEffect(
+    () => () => {
+      const next = startOver.current;
+      if (!next) return;
+      startOver.current = null;
+      setSavedDefaults(next.defaults);
+      setRound((r) => r + 1);
+    },
+    [],
+  );
+
+  if (props.beat) return <BeatEditor {...props} />;
+  return (
+    <BeatEditor
+      // Someone else signing in on this browser starts from an empty form too.
+      key={`${props.producerId}:${round}`}
+      {...props}
+      licenseDefaults={savedDefaults ?? props.licenseDefaults}
+      onSaved={(defaults) => (startOver.current = { defaults })}
+    />
+  );
+}
+
+function BeatEditor({
   producerId,
   beat,
   licenses: existingLicenses,
@@ -89,7 +137,11 @@ export function BeatForm({
   returnTo,
   showCollaboration,
   collaboration,
-}: BeatFormProps) {
+  onSaved,
+}: BeatFormProps & {
+  /** A new beat was saved: with the licenses if they were saved as the producer's defaults. */
+  onSaved?: (defaults: LicenseDraft[] | null) => void;
+}) {
   const router = useRouter();
   const [beatId] = useState(() => beat?.id ?? crypto.randomUUID());
   // A draft saved without a title is stored as "Untitled beat": show the box empty again.
@@ -269,6 +321,11 @@ export function BeatForm({
         s === "published" ? "Beat published — it's live in the marketplace" : s === "pending" ? "Submitted for review" : "Draft saved",
         { description: s === "pending" ? "You'll see it go live once an admin approves it." : undefined },
       );
+      if (beat) {
+        // The page stays as it is for a while: files uploaded in this visit are the beat's own now,
+        // so replacing one later keeps it until the beat is saved again.
+        setFiles((prev) => asSaved(prev));
+      } else onSaved?.(saveDefaults ? licenses : null);
       router.push(returnTo);
       router.refresh();
     });

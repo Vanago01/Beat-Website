@@ -285,8 +285,9 @@ function NavbarView({ pathname }: { pathname: string | null }) {
         {/* Spacing a little tighter from 1024 to 1279 px, so a 1024 px bar fits the sign-in buttons too. */}
         {/* Narrow phones (under 380 px) get tighter spacing, so every icon fits. */}
         <div className="mx-auto flex h-[68px] max-w-[1400px] items-center gap-6 px-4 max-[379px]:gap-3 max-[379px]:px-3 sm:px-6 lg:gap-4 lg:px-8 xl:gap-6">
-          {/* Signed in, narrow phones need the room for the account icons: show just the mark. */}
-          <Logo wordmarkClassName={user ? "max-[399px]:hidden" : undefined} />
+          {/* Signed in, phones and small tablets need the room for the account icons (messages,
+              notifications, picture) and the menu button: show just the mark. */}
+          <Logo wordmarkClassName={user ? "max-[719px]:hidden" : undefined} />
 
           <nav className="hidden flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1" aria-label="Main">
             {NAV.map((item) => (
@@ -325,7 +326,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="hidden h-10 items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.03] pl-3.5 pr-2 text-[13px] text-ink-300 transition hover:border-white/20 hover:text-white md:flex lg:hidden xl:flex"
+              className="hidden h-10 items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.03] pl-3.5 pr-2 text-[13px] text-ink-300 transition hover:border-white/20 hover:text-white min-[880px]:flex lg:hidden xl:flex"
               aria-label="Search"
             >
               <Search className="h-4 w-4" />
@@ -335,7 +336,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="grid h-10 w-10 place-items-center rounded-full text-ink-100 hover:bg-white/[0.08] max-[379px]:w-9 md:hidden lg:grid xl:hidden"
+              className="grid h-10 w-10 place-items-center rounded-full text-ink-100 hover:bg-white/[0.08] max-[379px]:w-9 min-[880px]:hidden lg:grid xl:hidden"
               aria-label="Search"
             >
               <Search className="h-[19px] w-[19px]" />
@@ -360,7 +361,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="grid h-10 w-10 place-items-center rounded-full text-ink-100 hover:bg-white/[0.08] max-[379px]:w-9 lg:hidden"
+              className="ml-1 grid h-10 w-10 place-items-center rounded-full bg-white/[0.08] text-white ring-1 ring-white/15 transition hover:bg-white/[0.14] max-[379px]:ml-0.5 lg:hidden"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />

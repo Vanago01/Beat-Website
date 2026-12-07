@@ -126,8 +126,9 @@
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    /* Everything stops, except the genre strip: it glides more slowly instead (.marquee-track). */
-    *:not(.marquee-track), *::before, *::after {
+    /* Everything stops, except the genre strip (it glides more slowly instead, .marquee-track)
+       and the spinning records on the plug-in cards, which only move on hover (.plugin-record). */
+    *:not(.marquee-track, .plugin-record, .plugin-record-disc), *::before, *::after {
       animation-duration: 0.001ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
@@ -258,6 +259,59 @@
 @keyframes genre-marquee {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(-50%, 0, 0); }
+}
+
+/* Plug-in cards: two records in the plug-in's colour, half hidden behind its window.
+   On hover they slide out from behind it and spin, the LP at 33⅓ rpm and the single
+   at 45; when the pointer leaves they stop where they are and slide back. */
+.plugin-record {
+  position: absolute;
+  aspect-ratio: 1;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.plugin-record-lp {
+  --disc: var(--plugin);
+  --spin: 1.8s;
+  top: 1%;
+  right: 3%;
+  height: 76%;
+}
+.plugin-record-single {
+  --disc: color-mix(in oklab, var(--plugin) 68%, black);
+  --spin: 1.33s;
+  bottom: 2%;
+  left: 3%;
+  height: 54%;
+}
+.plugin-record-disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background:
+    /* spindle hole */
+    radial-gradient(circle, #060608 0 2.6%, transparent 3%),
+    /* label, with a darker edge */
+    radial-gradient(circle, color-mix(in oklab, var(--disc) 55%, white) 0 16.5%, color-mix(in oklab, var(--disc) 60%, black) 17% 18%, transparent 18.5%),
+    /* the grooves, and the smooth band at the edge */
+    radial-gradient(circle, transparent 0 93%, rgb(0 0 0 / 0.22) 93.5% 94.5%, transparent 95%),
+    repeating-radial-gradient(circle, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px),
+    /* light catching the grooves: it sweeps round as the record turns */
+    conic-gradient(from 35deg, transparent 0 5%, rgb(255 255 255 / 0.38) 11%, transparent 17% 50%, rgb(255 255 255 / 0.26) 61%, transparent 67%),
+    var(--disc);
+  box-shadow: 0 22px 40px -18px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  animation: plugin-record-spin var(--spin) linear infinite paused;
+}
+@media (hover: hover) {
+  .group:hover .plugin-record-lp { transform: translate(13%, -5%) scale(1.04); }
+  .group:hover .plugin-record-single { transform: translate(-15%, 5%) scale(1.04); }
+  .group:hover .plugin-record-disc { animation-play-state: running; }
+}
+.group:focus-visible .plugin-record-lp { transform: translate(13%, -5%) scale(1.04); }
+.group:focus-visible .plugin-record-single { transform: translate(-15%, 5%) scale(1.04); }
+.group:focus-visible .plugin-record-disc { animation-play-state: running; }
+@keyframes plugin-record-spin {
+  to { transform: rotate(1turn); }
 }
 
 /* Quick Search: the card is as big as fits, so Like and Skip stay above the player bar.

@@ -6,10 +6,11 @@ import { Price } from "@/components/beats/price";
 import { pluginHref, type PluginListItem } from "@/lib/plugin-catalog";
 
 /**
- * A plug-in in the /plugins list: its window, whole, on two blocks of its own
- * colour; then what it is, its name, a few words, its price. On hover the card
- * lifts, the window comes forward and the blocks drift apart (on phones, a tap
- * presses it in a little).
+ * A plug-in in the /plugins list: its window, whole, in front of two records in
+ * its own colour; then what it is, its name, a few words, its price. On hover the
+ * card lifts, the window comes forward and the records slide out from behind it
+ * and spin (on phones, a tap presses it in a little). The records are drawn in
+ * globals.css (.plugin-record).
  */
 export function PluginCard({ plugin, eager }: { plugin: PluginListItem; eager?: boolean }) {
   return (
@@ -19,16 +20,14 @@ export function PluginCard({ plugin, eager }: { plugin: PluginListItem; eager?: 
       className="group relative flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-white/[0.07] bg-ink-900/70 transition duration-500 ease-out hover:-translate-y-1.5 hover:border-white/[0.15] hover:shadow-[0_36px_80px_-42px_var(--plugin)] focus-visible:outline-offset-4 active:scale-[0.985]"
       data-testid="plugin-card"
     >
-      {/* The stage: a soft glow of the plug-in's colour, two blocks, and the window on top. */}
+      {/* The stage: a soft glow of the plug-in's colour, two records, and the window on top. */}
       <div className="relative aspect-[16/11] overflow-hidden bg-[radial-gradient(110%_80%_at_50%_15%,color-mix(in_oklab,var(--plugin)_18%,transparent),transparent_72%)]">
-        <span
-          aria-hidden
-          className="absolute left-[38%] top-[8%] h-[54%] w-[44%] rounded-[4px] bg-[var(--plugin)] transition-transform duration-700 ease-out group-hover:-translate-y-2 group-hover:translate-x-3"
-        />
-        <span
-          aria-hidden
-          className="absolute bottom-[7%] left-[7%] h-[44%] w-[50%] rounded-[4px] bg-[color-mix(in_oklab,var(--plugin)_72%,black)] transition-transform duration-700 ease-out group-hover:-translate-x-3 group-hover:translate-y-2"
-        />
+        <span aria-hidden className="plugin-record plugin-record-lp">
+          <span className="plugin-record-disc" />
+        </span>
+        <span aria-hidden className="plugin-record plugin-record-single">
+          <span className="plugin-record-disc" />
+        </span>
         {/* A little lower than centre: room for the label above, even when the window comes forward. */}
         <div className="absolute inset-x-[10%] bottom-[13%] top-[17%] flex items-center justify-center">
           <Image

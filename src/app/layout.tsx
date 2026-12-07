@@ -9,6 +9,7 @@ import { PlayerBar } from "@/components/player/player-bar";
 import { AudioEngine } from "@/components/player/audio-engine";
 import { LicenseModalHost } from "@/components/beats/license-modal";
 import { env } from "@/lib/env";
+import { SHARE_IMAGE } from "@/lib/share-image";
 import { APPEARANCE_SCRIPT, DEFAULT_APPEARANCE } from "@/lib/appearance";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin", "latin-ext"] });
@@ -26,8 +27,9 @@ export const metadata: Metadata = {
     siteName: env.siteName,
     title: `${env.siteName} — Find Your Sound`,
     description: "Discover premium beats. Create without limits.",
+    images: [SHARE_IMAGE],
   },
-  twitter: { card: "summary_large_image" },
+  twitter: { card: "summary_large_image", images: [SHARE_IMAGE.url] },
 };
 
 export const viewport: Viewport = {

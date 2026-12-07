@@ -33,6 +33,8 @@ export default async function HomePage() {
   const heroQueue = data.featured.length ? data.featured : data.trending;
   const moreFeatured = data.featured.slice(1);
   const hasBeats = data.stats.beats > 0;
+  // Only genres that have beats, the biggest first.
+  const genres = data.genres.filter((g) => g.beats_count > 0).sort((a, b) => b.beats_count - a.beats_count);
   // What producers give up per sale (0 since database update 16: buyers pay the website fee).
   const fee = Number(settings?.platform_fee_percent ?? 0);
 
@@ -156,10 +158,10 @@ export default async function HomePage() {
         </Section>
       )}
 
-      {data.genres.length > 0 && (
+      {genres.length > 0 && (
         <Section className="mt-20 md:mt-28">
           <SectionHeading eyebrow="Explore by sound" title="Popular Genres" action={<ViewAll href="/beats" label="All genres" />} />
-          <GenreTiles genres={[...data.genres].sort((a, b) => b.beats_count - a.beats_count)} />
+          <GenreTiles genres={genres} />
         </Section>
       )}
 

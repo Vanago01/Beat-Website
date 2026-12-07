@@ -15,6 +15,7 @@ import { coverUrl } from "@/lib/storage";
 import { env } from "@/lib/env";
 import { formatCompact } from "@/lib/format";
 import { beatsLabel } from "@/lib/packs";
+import { SHARE_IMAGE } from "@/lib/share-image";
 
 export async function generateMetadata({ params }: PageProps<"/packs/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -28,8 +29,8 @@ export async function generateMetadata({ params }: PageProps<"/packs/[slug]">): 
     title,
     description,
     alternates: { canonical: `/packs/${pack.slug}` },
-    openGraph: { title, description, images: image ? [{ url: image, width: 1200, height: 1200 }] : undefined },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description, images: image ? [image] : undefined },
+    openGraph: { title, description, images: [image ? { url: image, width: 1200, height: 1200 } : SHARE_IMAGE] },
+    twitter: { card: "summary_large_image", title, description, images: [image ?? SHARE_IMAGE.url] },
   };
 }
 

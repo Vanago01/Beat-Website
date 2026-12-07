@@ -17,6 +17,7 @@ import { coverUrl } from "@/lib/storage";
 import { env } from "@/lib/env";
 import { formatCompact, formatDuration, keyName } from "@/lib/format";
 import { BEAT_STATUS_LABEL, KEY_GROUPS, MOODS, moodLabel, type BeatStatus } from "@/lib/constants";
+import { SHARE_IMAGE } from "@/lib/share-image";
 
 export async function generateMetadata({ params }: PageProps<"/beats/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -32,8 +33,8 @@ export async function generateMetadata({ params }: PageProps<"/beats/[slug]">): 
     title,
     description,
     alternates: { canonical: `/beats/${beat.slug}` },
-    openGraph: { title, description, type: "music.song", images: image ? [{ url: image, width: 1200, height: 1200 }] : undefined },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description, images: image ? [image] : undefined },
+    openGraph: { title, description, type: "music.song", images: [image ? { url: image, width: 1200, height: 1200 } : SHARE_IMAGE] },
+    twitter: { card: "summary_large_image", title, description, images: [image ?? SHARE_IMAGE.url] },
   };
 }
 

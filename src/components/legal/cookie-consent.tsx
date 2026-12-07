@@ -70,36 +70,26 @@ export function CookieConsent() {
   return (
     <>
       {consent === null && !open && (
-        <section
-          aria-label="Cookie consent"
-          className="fixed inset-x-3 bottom-3 z-[90] sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[26rem]"
-        >
-          <div className="glass-strong animate-fade-up rounded-3xl p-5 shadow-2xl">
-            <div className="flex items-start gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent-300">
-                <Cookie className="h-[18px] w-[18px]" aria-hidden />
-              </span>
-              <div>
-                <h2 className="font-display text-base font-bold tracking-tight">Cookies on {env.siteName}</h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-300">
-                  We use necessary cookies to keep you signed in, protect your account and remember your cart. With your
-                  permission we also remember preferences like your player volume. No advertising or tracking
-                  cookies.{" "}
-                  <Link href="/legal/cookies" className="text-white underline underline-offset-4 hover:text-accent-200">
-                    Cookie policy
-                  </Link>
-                </p>
-              </div>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Button size="sm" variant="secondary" onClick={() => save(true)}>
-                Accept all
+        <section aria-label="Cookie consent" className="fixed inset-x-3 bottom-3 z-[90] sm:inset-x-6 sm:bottom-5">
+          {/* A slim bar: one or two lines of text and the three choices, so it never hides the page. */}
+          <div className="glass-strong animate-fade-up mx-auto flex max-w-4xl flex-col gap-3 rounded-2xl px-4 py-3 shadow-2xl md:flex-row md:items-center md:gap-5 md:py-2.5 md:pr-2.5">
+            <p className="flex-1 text-[13px] leading-snug text-ink-300">
+              <Cookie className="mr-2 inline h-4 w-4 -translate-y-px text-accent-300" aria-hidden />
+              We use cookies to keep you signed in and remember your cart and, if you allow it, your player volume. No
+              advertising or tracking.{" "}
+              <Link href="/legal/cookies" className="whitespace-nowrap text-white underline underline-offset-4 hover:text-accent-200">
+                Cookie policy
+              </Link>
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button size="sm" variant="ghost" onClick={show} className="px-3">
+                Customize
               </Button>
-              <Button size="sm" variant="secondary" onClick={() => save(false)}>
+              <Button size="sm" variant="secondary" onClick={() => save(false)} className="flex-1 md:flex-none">
                 Necessary only
               </Button>
-              <Button size="sm" variant="ghost" onClick={show} className="col-span-2">
-                Customize
+              <Button size="sm" variant="secondary" onClick={() => save(true)} className="flex-1 md:flex-none">
+                Accept all
               </Button>
             </div>
           </div>

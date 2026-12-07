@@ -17,6 +17,7 @@ import { formatCompact, formatDate } from "@/lib/format";
 import { SOCIAL_FIELDS, type SocialKey } from "@/lib/constants";
 import { hashString } from "@/lib/utils";
 import { isSellerRole } from "@/lib/auth";
+import { SHARE_IMAGE } from "@/lib/share-image";
 
 export async function generateMetadata({ params }: PageProps<"/producers/[username]">): Promise<Metadata> {
   const { username } = await params;
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/producers/[userna
   return {
     title: `${name} — Beats & Instrumentals`,
     description: p.bio?.slice(0, 160) ?? `License beats by ${name}.`,
-    openGraph: { images: image ? [image] : undefined },
+    openGraph: { images: [image ?? SHARE_IMAGE] },
   };
 }
 

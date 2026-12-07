@@ -10,7 +10,7 @@ import { ExploreSwitch } from "@/components/explore/explore-switch";
 
 export const metadata: Metadata = {
   title: "Explore beats",
-  description: "Filter thousands of beats by BPM, key, genre, mood and price. Preview instantly and license in seconds.",
+  description: "Filter beats by BPM, key, genre, mood and price. Preview instantly and license in seconds.",
 };
 
 async function Results({ searchParams }: { searchParams: PageProps<"/beats">["searchParams"] }) {

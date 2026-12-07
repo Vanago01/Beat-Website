@@ -56,6 +56,13 @@ const beatSchema = z.object({
   stems_path: path,
   duration_seconds: z.number().int().min(0).max(60 * 60).nullable().optional(),
   waveform: z.array(z.number().min(0).max(1)).max(400).nullable().optional(),
+  // Seconds from the start of the preview to the first beat (database update 24).
+  first_beat_seconds: z
+    .number()
+    .min(0, "The first beat can be 0 to 30 seconds into the preview")
+    .max(30, "The first beat can be 0 to 30 seconds into the preview")
+    .transform((s) => Math.round(s * 100) / 100)
+    .optional(),
 });
 
 const saveSchema = z.object({

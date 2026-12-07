@@ -59,6 +59,8 @@ export function QuickBeatForm({
   const [files, setFiles] = useState<Partial<Record<Kind, FileState | null>>>({});
   const [waveform, setWaveform] = useState<number[] | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
+  // Silence at the start of the preview: where its first beat is (the full form can change it).
+  const [firstBeat, setFirstBeat] = useState(0);
   const [licenses, setLicenses] = useState<LicenseDraft[]>(() => mergeLicenses(licenseDefaults, rates));
   // License switches the producer flipped themselves. The others follow the
   // files: a license that needs a WAV or stems stays off until they're uploaded.
@@ -104,9 +106,10 @@ export function QuickBeatForm({
     setFile(kind, { status: "uploading", progress: 0, name: file.name, size: file.size, path: null });
     if (kind === "preview") {
       analyzeAudio(file)
-        .then(({ peaks, duration: d }) => {
+        .then(({ peaks, duration: d, leadingSilence }) => {
           setWaveform(peaks);
           setDuration(d);
+          setFirstBeat(leadingSilence);
         })
         .catch(() => undefined);
     }
@@ -177,6 +180,7 @@ export function QuickBeatForm({
         stems_path: files.stems?.path ?? null,
         duration_seconds: duration,
         waveform,
+        first_beat_seconds: firstBeat,
       },
       licenses: shown.map((l) => ({ ...l, terms: l.terms ?? "" })),
       status: "draft",

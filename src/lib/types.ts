@@ -59,6 +59,8 @@ export interface BeatCard {
   collaborator_name?: string | null;
   collaborator_avatar_path?: string | null;
   collaborator_verified?: boolean | null;
+  /** Seconds from the start of the preview to the first beat (database update 24). */
+  first_beat_seconds?: number | null;
 }
 
 export interface SearchResult<T> {

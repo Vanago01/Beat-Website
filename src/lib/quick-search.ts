@@ -45,22 +45,34 @@ export const START_AFTER_BARS = 16;
 /** A preview too short to start that late starts after fewer bars, so at least this much is left to hear. */
 const MIN_LEFT_SECONDS = 20;
 
+/** The most a beat's first beat can be from the start of its preview (database update 24). */
+export const FIRST_BEAT_MAX_SECONDS = 30;
+
+/** Seconds from the start of the preview to the first beat: 0 unless set (silence, a count-in or a tag first). */
+export function firstBeat(beat: Pick<BeatCard, "first_beat_seconds">) {
+  const at = Number(beat.first_beat_seconds) || 0;
+  return Math.min(FIRST_BEAT_MAX_SECONDS, Math.max(0, at));
+}
+
 /**
- * Where the preview starts: after 16 bars, worked out from the beat's tempo, so it
- * starts right on the first beat of a bar (16 bars of 4 beats: 27.4 seconds at
- * 140 BPM, 42.7 at 90). A preview too short for that starts after 8 or 4 bars, or
- * from the beginning. A beat without a tempo starts where its waveform gets louder.
+ * Where the preview starts: 16 bars after its first beat, worked out from the
+ * beat's tempo, so it starts right on the first beat of a bar (16 bars of 4
+ * beats: 27.4 seconds at 140 BPM, 42.7 at 90). The first beat is the start of
+ * the file unless the beat says otherwise (silence, a count-in or a tag before
+ * the drums). A preview too short for that starts after 8 or 4 bars, or on the
+ * first beat. A beat without a tempo starts where its waveform gets louder.
  */
-export function startPoint(beat: Pick<BeatCard, "bpm" | "waveform" | "duration_seconds">) {
+export function startPoint(beat: Pick<BeatCard, "bpm" | "waveform" | "duration_seconds" | "first_beat_seconds">) {
   const bpm = Number(beat.bpm) || 0;
   const duration = beat.duration_seconds ?? 0;
   if (bpm < 40 || bpm > 300) return loudestLift(beat);
+  const first = firstBeat(beat);
   const bar = (4 * 60) / bpm;
   for (const bars of [START_AFTER_BARS, 8, 4]) {
-    const at = bars * bar;
+    const at = first + bars * bar;
     if (!duration || at + MIN_LEFT_SECONDS <= duration) return Math.round(at * 1000) / 1000;
   }
-  return 0;
+  return duration && first + MIN_LEFT_SECONDS > duration ? 0 : first;
 }
 
 /**

@@ -195,7 +195,7 @@ async function PluginsList() {
         const free = plugin.price === null;
         const refunded = !free && purchase?.status === "refunded";
         const bought = !free && purchase?.status === "paid";
-        // Admins may download a plug-in that costs money without buying it; it isn't theirs by licence.
+        // The site's admins (signed in with two-factor) download and use a plug-in that costs money without buying it.
         const licensed = free || bought;
         const updates = allowed && PLUGIN_PLATFORMS.some((platform) => {
           const mine = last[platform];
@@ -239,7 +239,7 @@ async function PluginsList() {
                 </Badge>
               ) : (
                 <Badge tone="success">
-                  <CircleCheck className="h-3 w-3" aria-hidden /> {licensed ? "Licensed" : "Admin access"}
+                  <CircleCheck className="h-3 w-3" aria-hidden /> {licensed ? "Licensed" : "Owner"}
                 </Badge>
               )}
             </div>
@@ -274,9 +274,10 @@ async function PluginsList() {
                       <Row label="Your music">Yours to release and sell, commercial or not. No credit or royalties owed.</Row>
                     </>
                   ) : (
-                    <Row label="Status">
-                      You run this site, so you can download {plugin.name} without buying it. It isn&apos;t licensed to this account.
-                    </Row>
+                    <>
+                      <Row label="Owner">You run this site, so {plugin.name} is yours to download and use without buying it.</Row>
+                      <Row label="Computers">As many as you like. Sign in once on each, in the plug-in, with this account; then it works offline too.</Row>
+                    </>
                   )}
                 </dl>
                 {licensed && (

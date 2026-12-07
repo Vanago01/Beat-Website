@@ -4,13 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Cable, HeartPulse, LibraryBig, MicVocal, PencilRuler, Spline } from "lucide-react";
 import { getPluginDownloads, PLUGINS } from "@/lib/plugins";
-import { discountPercent } from "@/lib/plugin-catalog";
+import { getPluginPricing } from "@/lib/plugin-prices";
 import { PluginPurchase } from "@/components/plugins/plugin-purchase";
+import { SaleLabel } from "@/components/plugins/sale-label";
 import { Skeleton } from "@/components/ui/misc";
 
 const plugin = PLUGINS.voicesynth;
-// how much is taken off the price (the same in every currency)
-const off = discountPercent(plugin.price.usd, plugin.listPrice.usd);
 
 export const metadata: Metadata = {
   title: "VoiceSynth - sing into a microphone, hear a synthesizer (VST3, Audio Unit)",
@@ -117,7 +116,9 @@ function Screenshot({ src, alt, priority = false, sizes }: { src: string; alt: s
 }
 
 export default async function VoiceSynthPage() {
-  const files = await getPluginDownloads("voicesynth");
+  const [files, pricing] = await Promise.all([getPluginDownloads("voicesynth"), getPluginPricing()]);
+  // set in Admin → Plug-ins (the catalog's price until then)
+  const { price, listPrice, saleEndsAt } = pricing.voicesynth;
 
   return (
     <div className="relative isolate overflow-hidden">
@@ -154,7 +155,7 @@ export default async function VoiceSynthPage() {
 
         <aside id="download" className="scroll-mt-24 lg:pt-6" aria-labelledby="download-heading">
           <div className="glass-strong rounded-3xl p-6 sm:p-8">
-            <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent-300">{off > 0 ? `${off}% off` : "Plug-in"}</p>
+            <SaleLabel price={price} listPrice={listPrice} fallback="Plug-in" className="block font-mono text-[11px] uppercase tracking-[0.25em] text-accent-300" />
             <h2 id="download-heading" className="mt-3 font-display text-3xl font-extrabold tracking-[-0.03em]">
               Get {plugin.name}
             </h2>
@@ -170,7 +171,7 @@ export default async function VoiceSynthPage() {
                   </div>
                 }
               >
-                <PluginPurchase plugin="voicesynth" name={plugin.name} price={plugin.price} listPrice={plugin.listPrice} files={files} />
+                {price && <PluginPurchase plugin="voicesynth" name={plugin.name} price={price} listPrice={listPrice} saleEndsAt={saleEndsAt} files={files} />}
               </Suspense>
             </div>
             <ul className="mt-6 space-y-1.5 border-t border-white/[0.07] pt-5 text-xs leading-relaxed text-ink-400">

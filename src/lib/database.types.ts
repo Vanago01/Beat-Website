@@ -697,6 +697,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"plugin_prices": {
+                  Row: {
+                    "badge": string | null,"plugin": string,"price_eur": number | null,"price_pln": number | null,"price_usd": number | null,"sale_ends_at": string | null,"sale_eur": number | null,"sale_pln": number | null,"sale_usd": number | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "badge"?: string | null,"plugin": string,"price_eur"?: number | null,"price_pln"?: number | null,"price_usd"?: number | null,"sale_ends_at"?: string | null,"sale_eur"?: number | null,"sale_pln"?: number | null,"sale_usd"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "badge"?: string | null,"plugin"?: string,"price_eur"?: number | null,"price_pln"?: number | null,"price_usd"?: number | null,"sale_ends_at"?: string | null,"sale_eur"?: number | null,"sale_pln"?: number | null,"sale_usd"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "plugin_prices_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_path": string | null,"banner_path": string | null,"bio": string | null,"created_at": string,"display_name": string | null,"id": string,"is_featured": boolean,"is_verified": boolean,"license_defaults": Json | null,"location": string | null,"producer_name": string | null,"role": Database["public"]['Enums']["user_role"],"seller_since": string | null,"social_links": NonNullable<Json>,"updated_at": string,"username": string

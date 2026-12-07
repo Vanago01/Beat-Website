@@ -3,16 +3,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Price } from "@/components/beats/price";
+import { SaleLabel } from "@/components/plugins/sale-label";
 import { pluginHref, type PluginListItem } from "@/lib/plugin-catalog";
+import type { PluginPricing } from "@/lib/plugin-prices";
+
+const LABEL = "absolute left-4 top-4 rounded-full bg-ink-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-950";
 
 /**
  * A plug-in in the /plugins list: its window, whole, in front of two records in
  * its own colour; then what it is, its name, a few words, its price. On hover the
  * card lifts, the window comes forward and the records slide out from behind it
  * and spin (on phones, a tap presses it in a little). The records are drawn in
- * globals.css (.plugin-record).
+ * globals.css (.plugin-record). The price and the label come from Admin → Plug-ins.
  */
-export function PluginCard({ plugin, eager }: { plugin: PluginListItem; eager?: boolean }) {
+export function PluginCard({ plugin, pricing, eager }: { plugin: PluginListItem; pricing: PluginPricing; eager?: boolean }) {
+  const { price, listPrice, badge } = pricing;
   return (
     <Link
       href={pluginHref(plugin.slug)}
@@ -40,10 +45,11 @@ export function PluginCard({ plugin, eager }: { plugin: PluginListItem; eager?: 
             className="h-auto max-h-full w-auto max-w-full rounded-[10px] shadow-[0_28px_50px_-20px_rgba(0,0,0,0.8),0_0_0_1px_rgba(0,0,0,0.25)] transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
           />
         </div>
-        {plugin.badge && (
-          <span className="absolute left-4 top-4 rounded-full bg-ink-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-950">
-            {plugin.badge}
-          </span>
+        {badge ? (
+          <span className={LABEL}>{badge}</span>
+        ) : (
+          // During a sale, a card without a label of its own says how much is taken off.
+          <SaleLabel price={price} listPrice={listPrice} className={LABEL} />
         )}
       </div>
 
@@ -53,14 +59,14 @@ export function PluginCard({ plugin, eager }: { plugin: PluginListItem; eager?: 
         <p className="mt-2 text-[15px] leading-snug text-ink-300">{plugin.tagline}</p>
         <div className="mt-auto flex items-end justify-between gap-4 pt-6">
           <div className="min-w-0">
-            {plugin.price ? (
+            {price ? (
               <p className="flex flex-wrap items-baseline gap-x-2">
-                <Price eur={plugin.price.eur} pln={plugin.price.pln} usd={plugin.price.usd} className="text-base font-semibold text-ink-50" />
-                {plugin.listPrice && (
-                  // what it cost before the discount
+                <Price eur={price.eur} pln={price.pln} usd={price.usd} className="text-base font-semibold text-ink-50" />
+                {listPrice && (
+                  // the regular price, during a sale
                   <s className="text-sm text-ink-400">
                     <span className="sr-only">instead of </span>
-                    <Price eur={plugin.listPrice.eur} pln={plugin.listPrice.pln} usd={plugin.listPrice.usd} />
+                    <Price eur={listPrice.eur} pln={listPrice.pln} usd={listPrice.usd} />
                   </s>
                 )}
               </p>

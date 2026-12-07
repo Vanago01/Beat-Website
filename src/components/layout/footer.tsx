@@ -35,6 +35,7 @@ const COLUMNS = [
     links: [
       { href: "/account", label: "My profile" },
       { href: "/account/library", label: "Purchased beats" },
+      { href: "/account/plugins", label: "My plug-ins" },
       { href: "/favorites", label: "Favorites" },
       { href: "/cart", label: "Cart" },
     ],

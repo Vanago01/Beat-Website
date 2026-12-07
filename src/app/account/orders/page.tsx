@@ -8,7 +8,7 @@ import { Badge, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/account/page-skeleton";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { PLUGIN_CATALOG, pluginHref, type PluginSlug } from "@/lib/plugin-catalog";
+import { PLUGIN_CATALOG, type PluginSlug } from "@/lib/plugin-catalog";
 import type { Currency } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Order history", robots: { index: false } };
@@ -75,8 +75,8 @@ async function Orders() {
             </div>
             {p.refunded_amount > 0 && <p className="mt-2 text-xs text-warning">Refunded: {formatPrice(p.refunded_amount, p.currency, { exact: true })}</p>}
             {p.status === "paid" && known && (
-              <Link href={`${pluginHref(known)}#download`} className="mt-3 inline-block text-sm text-accent-300 hover:text-white">
-                Go to the download →
+              <Link href={`/account/plugins#${known}`} className="mt-3 inline-block text-sm text-accent-300 hover:text-white">
+                Licence, downloads and updates →
               </Link>
             )}
           </li>

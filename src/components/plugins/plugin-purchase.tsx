@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/misc";
 import { Price } from "@/components/beats/price";
 import { PluginDownload } from "@/components/plugins/plugin-download";
+import { SaleEnds } from "@/components/plugins/sale-label";
 import { startPluginCheckout } from "@/actions/plugin-checkout";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useCurrency } from "@/stores/currency";
@@ -27,22 +28,25 @@ function fileLine(file: PluginDownloadInfo | undefined) {
   return [`Version ${file.version}`, formatFileSize(file.size)].filter(Boolean).join(" · ");
 }
 
-/** The price, the price before the discount crossed out beside it, and how much is taken off. */
-export function PluginPriceTag({ price, listPrice }: { price: PluginPrices; listPrice?: PluginPrices }) {
+/** The price, the price before the discount crossed out beside it, how much is taken off and until when. */
+export function PluginPriceTag({ price, listPrice, saleEndsAt }: { price: PluginPrices; listPrice?: PluginPrices | null; saleEndsAt?: string | null }) {
   const currency = useCurrency((s) => s.currency);
   const off = discountPercent(price[currency], listPrice?.[currency]);
   return (
-    <div className="flex flex-wrap items-end gap-x-3 gap-y-2" data-testid="plugin-price">
-      <Price eur={price.eur} pln={price.pln} usd={price.usd} className="font-display text-5xl font-extrabold leading-none tracking-[-0.04em] text-ink-50" />
-      {listPrice && off > 0 && (
-        <>
-          <s className="pb-0.5 text-xl text-ink-400">
-            <span className="sr-only">instead of </span>
-            <Price eur={listPrice.eur} pln={listPrice.pln} usd={listPrice.usd} />
-          </s>
-          <span className="mb-1 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-accent-300">{off}% off</span>
-        </>
-      )}
+    <div>
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2" data-testid="plugin-price">
+        <Price eur={price.eur} pln={price.pln} usd={price.usd} className="font-display text-5xl font-extrabold leading-none tracking-[-0.04em] text-ink-50" />
+        {listPrice && off > 0 && (
+          <>
+            <s className="pb-0.5 text-xl text-ink-400">
+              <span className="sr-only">instead of </span>
+              <Price eur={listPrice.eur} pln={listPrice.pln} usd={listPrice.usd} />
+            </s>
+            <span className="mb-1 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-accent-300">{off}% off</span>
+          </>
+        )}
+      </div>
+      {listPrice && off > 0 && saleEndsAt && <SaleEnds at={saleEndsAt} className="mt-2 block text-sm text-ink-300" />}
     </div>
   );
 }
@@ -50,21 +54,23 @@ export function PluginPriceTag({ price, listPrice }: { price: PluginPrices; list
 /**
  * The buy box of a plug-in that costs money. A visitor is asked to sign in; a
  * member sees the price and a button that leads to the card payment; whoever
- * bought it gets the downloads. This only decides what to show: the price is
- * taken from the catalog on the server, and the server checks the purchase
- * again before it hands out a file.
+ * bought it gets the downloads. This only decides what to show: the server
+ * reads the price again when the payment starts, and checks the purchase again
+ * before it hands out a file.
  */
 export function PluginPurchase({
   plugin,
   name,
   price,
   listPrice,
+  saleEndsAt,
   files,
 }: {
   plugin: PluginSlug;
   name: string;
   price: PluginPrices;
-  listPrice?: PluginPrices;
+  listPrice?: PluginPrices | null;
+  saleEndsAt?: string | null;
   files: Files;
 }) {
   const { user, loading, isAdmin, sessionVersion } = useAuth();
@@ -183,7 +189,7 @@ export function PluginPurchase({
         </p>
       ) : null}
 
-      <PluginPriceTag price={price} listPrice={listPrice} />
+      <PluginPriceTag price={price} listPrice={listPrice} saleEndsAt={saleEndsAt} />
 
       {!ready.length ? (
         <p className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-center text-sm text-ink-200" data-testid="plugin-soon">

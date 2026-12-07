@@ -7,6 +7,7 @@ import fontkit from "@pdf-lib/fontkit";
 import { env } from "./env";
 import { formatDate, formatLimit, formatPrice, keyName } from "./format";
 import type { LicenseSnapshot } from "./types";
+import type { Currency } from "./constants";
 
 const A4: [number, number] = [595.28, 841.89];
 const MARGIN = 56;
@@ -188,6 +189,74 @@ export async function buildLicensePdf(input: LicensePdfInput): Promise<Uint8Arra
   w.rule(20);
   w.text(
     `This agreement was issued electronically by ${env.siteName} on behalf of the Licensor at the time of purchase and is binding without signature. Verify this license at ${env.siteUrl}/account/library using license number ${input.licenseNumber}.`,
+    { size: 8.5, color: MUTED },
+  );
+
+  return doc.save();
+}
+
+export interface PluginLicencePdfInput {
+  pluginName: string;
+  formats: string;
+  holderName: string;
+  holderEmail: string;
+  /** Bought: the purchase. Null: a free plug-in, licensed with the account. */
+  purchase: { number: number; paidAt: string; amount: number; currency: Currency } | null;
+  /** The date the licence counts from (the purchase, or the first download of a free plug-in). */
+  since: string;
+}
+
+/** The licence of a plug-in, as a PDF the member keeps: who it is licensed to and what it allows. */
+export async function buildPluginLicencePdf(input: PluginLicencePdfInput): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const f = await loadFonts();
+  const regular = await doc.embedFont(f.regular, { subset: false });
+  const bold = await doc.embedFont(f.bold, { subset: false });
+  const name = input.pluginName;
+  doc.setTitle(`${name} — plug-in licence`);
+  doc.setAuthor(env.siteName);
+  doc.setSubject(input.purchase ? `Plug-in licence, purchase #${input.purchase.number}` : "Plug-in licence");
+  doc.setCreator(env.siteName);
+
+  const w = new Writer(doc, regular, bold);
+  w.page.drawRectangle({ x: 0, y: A4[1] - 8, width: A4[0], height: 8, color: ACCENT });
+  w.text(env.siteName.split("").join(" "), { size: 9, bold: true, color: MUTED, gap: 18 });
+  w.text("Plug-in Licence", { size: 26, bold: true, gap: 2 });
+  w.text(`${name} · ${input.purchase ? "Bought licence" : "Free licence with a VBEATS account"}`, { size: 11, color: MUTED, gap: 14 });
+  w.rows([
+    ["Plug-in", `${name} (${input.formats})`],
+    ["Licensed to", `${input.holderName} — ${input.holderEmail}`],
+    ["Effective date", formatDate(input.since)],
+    ...(input.purchase
+      ? ([
+          ["Purchase", `#${input.purchase.number}`],
+          ["Fee paid", formatPrice(input.purchase.amount, input.purchase.currency, { exact: true })],
+        ] as [string, string][])
+      : ([["Fee paid", "Free"]] as [string, string][])),
+  ]);
+  w.rule();
+
+  w.heading("What the licence allows");
+  w.text(
+    `You may install and use ${name} on as many of your own computers as you like. On each computer you sign in once, in the plug-in, with the ${env.siteName} account named above; after that it also works offline.`,
+    { size: 10, gap: 8 },
+  );
+  w.text(
+    `The music you make with ${name} is yours: you may record, release, sell and perform it, commercially or not, with no credit or royalties owed to ${env.siteName}.`,
+    { size: 10, gap: 8 },
+  );
+  w.text(`New versions of ${name} published on ${env.siteName} are downloaded from your account, at no extra cost.`, { size: 10, gap: 8 });
+
+  w.heading("Restrictions");
+  w.text(
+    `The licence belongs to the account named above and can't be transferred. You may not share your account or the installers, sell, rent or lend ${name}, or change it or take it apart to get around the sign-in.${input.purchase ? " A refunded purchase ends the licence." : ""}`,
+    { size: 10, gap: 8 },
+  );
+
+  w.rule(20);
+  w.text(
+    `This licence was issued electronically by ${env.siteName} and is binding without signature. It is listed in your account at ${env.siteUrl}/account/plugins.`,
     { size: 8.5, color: MUTED },
   );
 

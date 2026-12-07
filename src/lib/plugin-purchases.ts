@@ -7,6 +7,7 @@ import { emailLayout, escapeHtml, sendEmail } from "./email";
 import { env } from "./env";
 import { formatPrice } from "./format";
 import { PLUGIN_CATALOG, pluginHref, type PluginListing, type PluginSlug } from "./plugin-catalog";
+import { loadPluginPricing } from "./plugin-prices";
 import type { Currency } from "./constants";
 import type { Viewer } from "./auth";
 
@@ -24,12 +25,16 @@ export function isMissingPurchasesTable(error: { code?: string; message?: string
   return error.code === "42P01" || error.code === "PGRST205" || /plugin_purchases.*(schema cache|does not exist)/i.test(error.message ?? "");
 }
 
-/** What a plug-in costs in a currency: always from the catalog, never from the browser. Null: it is free. */
-export function pluginPrice(plugin: PluginSlug, currency: Currency): { amount: number; listAmount: number | null } | null {
-  const listing: PluginListing = PLUGIN_CATALOG[plugin];
-  if (!listing.price) return null;
-  const amount = listing.price[currency];
-  const list = listing.listPrice?.[currency] ?? null;
+/**
+ * What a plug-in costs in a currency right now: from the site's prices (Admin →
+ * Plug-ins), never from the browser. Null: it is free. Throws when the prices
+ * can't be read.
+ */
+export async function pluginPrice(plugin: PluginSlug, currency: Currency): Promise<{ amount: number; listAmount: number | null } | null> {
+  const { price, listPrice } = (await loadPluginPricing())[plugin];
+  if (!price) return null;
+  const amount = price[currency];
+  const list = listPrice?.[currency] ?? null;
   return { amount, listAmount: list !== null && list > amount ? list : null };
 }
 
@@ -179,7 +184,7 @@ export async function sendPluginPurchaseEmail(purchaseId: string) {
   await sendEmail({
     to: purchase.buyer_email,
     subject: `${name} is yours - ${env.siteName} purchase #${purchase.purchase_number}`,
-    text: `Thank you for buying ${name} (${price}, purchase #${purchase.purchase_number}). Download it for Windows or Mac at ${page} - sign in with this email address. You can download it there again whenever you need it.`,
+    text: `Thank you for buying ${name} (${price}, purchase #${purchase.purchase_number}). Download it for Windows or Mac at ${page} - sign in with this email address. You can download it there again whenever you need it. Your licence and the newest version are always in your account: ${env.siteUrl}/account/plugins`,
     html: emailLayout({
       preheader: `${name} is ready to download.`,
       heading: `${name} is yours`,
@@ -187,7 +192,7 @@ export async function sendPluginPurchaseEmail(purchaseId: string) {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
         <tr><td style="padding:10px 0;border-bottom:1px solid #1d1d25;"><strong style="color:#f6f6f9">${escapeHtml(name)}</strong><br><span style="font-size:13px;color:#8c8c9c">Plug-in · purchase #${purchase.purchase_number}</span></td><td align="right" style="padding:10px 0;border-bottom:1px solid #1d1d25;color:#f6f6f9;white-space:nowrap">${price}</td></tr>
         <tr><td style="padding:14px 0 0;color:#f6f6f9;font-weight:600">Total</td><td align="right" style="padding:14px 0 0;color:#f6f6f9;font-weight:600">${price}</td></tr></table>
-        <p style="margin:16px 0 0">Sign in with this email address to download it. The page also shows how to install it.</p>`,
+        <p style="margin:16px 0 0">Sign in with this email address to download it. The page also shows how to install it. Your licence (as a PDF) and updates are always in your account, under <a href="${env.siteUrl}/account/plugins" style="color:#f6f6f9">Plug-ins</a>.</p>`,
       cta: { label: `Download ${name}`, href: page },
     }),
   });

@@ -12,6 +12,10 @@ import { applyPluginRefund } from "@/lib/plugin-purchases";
 import { payoutPendingEarnings } from "@/lib/payouts";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
+import { formatPrice } from "@/lib/format";
+import { CURRENCIES, MIN_CHARGE } from "@/lib/constants";
+import { PLUGIN_CATALOG, type PluginSlug } from "@/lib/plugin-catalog";
+import { isMissingPricesTable, PLUGIN_PRICES_TAG } from "@/lib/plugin-prices";
 import type { ActionResult } from "@/lib/types";
 
 /**
@@ -296,6 +300,85 @@ export async function moderatePack(id: string, action: "approve" | "reject" | "u
     } else if (action === "reject") {
       await notifyProducer(data.producer_id, `“${data.title}” needs changes`, "Your beat pack wasn't approved yet", `Reason: ${escapeHtml(patch.rejection_reason ?? "")}<br><br>You can edit the pack and resubmit it from your studio.`);
     }
+    return { ok: true };
+  });
+}
+
+// ── Plug-in prices (Admin → Plug-ins, database update 23) ──────────────────
+
+const amount = z.number().int().nonnegative().max(100_000_000);
+const amounts = z.object({ eur: amount, pln: amount, usd: amount });
+
+const pluginPriceSchema = z.object({
+  plugin: z.string().max(40),
+  /** The regular price, in cents / grosze. Only for a plug-in that is sold. */
+  price: amounts.nullable(),
+  /** The sale price; null: no sale. */
+  sale: amounts.nullable(),
+  /** When the sale ends by itself (ISO time); null: when an admin ends it. */
+  saleEndsAt: z.string().max(40).nullable(),
+  /** The label on its card; empty: none. */
+  badge: z.string().trim().max(24, "The label can be 24 characters at most"),
+});
+
+/**
+ * Sets a plug-in's price, its sale and the label on its card. Whether it is free
+ * or sold stays as the catalog says: the plug-ins are built knowing it.
+ */
+export async function updatePluginPrice(input: z.input<typeof pluginPriceSchema>): Promise<ActionResult> {
+  return guard(async () => {
+    const parsed = pluginPriceSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the prices" };
+    const { plugin, price, sale, saleEndsAt, badge } = parsed.data;
+    if (!Object.hasOwn(PLUGIN_CATALOG, plugin)) return { ok: false, error: "Unknown plug-in" };
+    const sold = PLUGIN_CATALOG[plugin as PluginSlug].price !== null;
+
+    let endsAt: string | null = null;
+    if (sold) {
+      if (!price) return { ok: false, error: "Enter the price in every currency." };
+      for (const { code, label } of CURRENCIES) {
+        if (price[code] < MIN_CHARGE[code]) {
+          return { ok: false, error: `The ${label} price must be at least ${formatPrice(MIN_CHARGE[code], code, { exact: true })}.` };
+        }
+        if (sale && sale[code] < MIN_CHARGE[code]) {
+          return { ok: false, error: `The ${label} sale price must be at least ${formatPrice(MIN_CHARGE[code], code, { exact: true })}.` };
+        }
+        if (sale && sale[code] >= price[code]) return { ok: false, error: `The ${label} sale price must be lower than the regular price.` };
+      }
+      if (sale && saleEndsAt) {
+        const time = Date.parse(saleEndsAt);
+        if (Number.isNaN(time)) return { ok: false, error: "The sale's end date isn't a date." };
+        if (time <= Date.now()) return { ok: false, error: "The sale's end date has passed: pick a later one, or turn the sale off." };
+        endsAt = new Date(time).toISOString();
+      }
+    }
+
+    const viewer = await getViewer();
+    const { error } = await createSupabaseAdminClient()
+      .from("plugin_prices")
+      .upsert(
+        {
+          plugin,
+          price_eur: sold ? price!.eur : null,
+          price_pln: sold ? price!.pln : null,
+          price_usd: sold ? price!.usd : null,
+          sale_eur: sold && sale ? sale.eur : null,
+          sale_pln: sold && sale ? sale.pln : null,
+          sale_usd: sold && sale ? sale.usd : null,
+          sale_ends_at: endsAt,
+          badge: badge || null,
+          updated_at: new Date().toISOString(),
+          updated_by: viewer?.id ?? null,
+        },
+        { onConflict: "plugin" },
+      );
+    if (error) {
+      if (isMissingPricesTable(error)) {
+        return { ok: false, error: "Prices can't be changed yet: the site's database update 23 is missing (see README)." };
+      }
+      return { ok: false, error: error.message };
+    }
+    updateTag(PLUGIN_PRICES_TAG);
     return { ok: true };
   });
 }

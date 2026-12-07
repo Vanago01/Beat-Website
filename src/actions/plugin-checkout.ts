@@ -24,7 +24,7 @@ const PAYMENT_PAGE_SECONDS = 60 * 60;
 /**
  * Starts the payment for a plug-in that costs money and returns where the
  * browser should go next: Stripe's payment page, or the plug-in's own page for
- * someone who owns it already. The price comes from the catalog on the server.
+ * someone who owns it already. The price is read on the server (Admin → Plug-ins).
  */
 export async function startPluginCheckout(input: z.input<typeof schema>): Promise<ActionResult<{ url: string }>> {
   const parsed = schema.safeParse(input);
@@ -33,7 +33,13 @@ export async function startPluginCheckout(input: z.input<typeof schema>): Promis
   const name = PLUGINS[plugin].name;
   const page = pluginHref(plugin);
 
-  const price = pluginPrice(plugin, currency);
+  let price: Awaited<ReturnType<typeof pluginPrice>>;
+  try {
+    price = await pluginPrice(plugin, currency);
+  } catch (err) {
+    console.error("[plugins] could not read the price:", err instanceof Error ? err.message : err);
+    return { ok: false, error: `${name} can't be bought right now. Please try again in a minute.` };
+  }
   if (!price) return { ok: false, error: `${name} is free: sign in and download it.` };
 
   const viewer = await getViewer();

@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   MessageCircle,
+  PlugZap,
   Receipt,
   Search,
   Settings,
@@ -197,6 +198,9 @@ function AccountMenu({ pathname, invites = 0 }: { pathname: string | null; invit
           </MenuItem>
           <MenuItem onClick={() => go("/account/library", close)}>
             <Library className="h-4 w-4 text-ink-300" /> Purchased beats
+          </MenuItem>
+          <MenuItem onClick={() => go("/account/plugins", close)}>
+            <PlugZap className="h-4 w-4 text-ink-300" /> My plug-ins
           </MenuItem>
           <MenuItem onClick={() => go("/account/orders", close)}>
             <Receipt className="h-4 w-4 text-ink-300" /> Order history
@@ -418,6 +422,9 @@ function NavbarView({ pathname }: { pathname: string | null }) {
               </Link>
               <Link href="/account/library" className={buttonVariants({ variant: "ghost", className: "w-full" })}>
                 Purchased beats
+              </Link>
+              <Link href="/account/plugins" className={buttonVariants({ variant: "ghost", className: "w-full" })}>
+                My plug-ins
               </Link>
               {isSeller && (
                 <Link href="/dashboard" className={buttonVariants({ variant: "ghost", className: "w-full" })}>

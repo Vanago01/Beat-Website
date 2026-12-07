@@ -18,11 +18,16 @@ export interface PluginListing {
   /**
    * Price in cents / grosze in each currency; null for a free plug-in. A plug-in
    * with a price is bought once (card payment) and only then downloaded.
+   *
+   * Whether a plug-in is free or sold is decided here (the plug-ins are built
+   * knowing it). The amounts are only where the prices start: once the site's
+   * database update 23 is in, admins set them in Admin → Plug-ins
+   * (src/lib/plugin-prices.ts), sales included.
    */
   price: PluginPrices | null;
   /**
-   * What it cost before the discount, in each currency: shown crossed out next
-   * to the price, with how much is taken off. Leave out when there is no discount.
+   * The regular price while the price above is a sale price: shown crossed out
+   * next to it, with how much is taken off. Leave out when there is no sale.
    */
   listPrice?: PluginPrices;
   /**
@@ -36,7 +41,10 @@ export interface PluginListing {
   tagline: string;
   /** Its own colour (from its design), for the shapes behind it on the card. */
   color: string;
-  /** A small label on its card, e.g. "New". */
+  /**
+   * A small label on its card, e.g. "New" (also set in Admin → Plug-ins). During
+   * a sale, a card without a label says how much is taken off.
+   */
   badge?: string;
 }
 
@@ -45,16 +53,16 @@ export const PLUGIN_CATALOG = {
     name: "VoiceSynth",
     category: "Voice to instrument",
     formats: "VST3 · AU · Windows & Mac",
-    // $25 instead of $99. The euro and złoty prices are close to the same amounts at
-    // the site's own rates (€1 = $1.15 = 4.25 zł), in whole euros and złoty picked so
-    // the discount rounds to 75% in every currency, like the badge says.
+    // $25 instead of $99 (the same in database update 23, where admins change it). The
+    // euro and złoty prices are close to the same amounts at the site's own rates
+    // (€1 = $1.15 = 4.25 zł), in whole euros and złoty picked so the discount rounds to
+    // 75% in every currency.
     price: { eur: 2200, pln: 9500, usd: 2500 },
     listPrice: { eur: 8700, pln: 37500, usd: 9900 },
     image: "/plugins/voicesynth/main.webp",
     imageSize: { width: 1600, height: 1025 },
     tagline: "Sing it. Hear a synthesizer.",
     color: "#2fd3c7",
-    badge: "75% off",
   },
   voxshimmer: {
     name: "VOXSHIMMER",

@@ -3,6 +3,7 @@ import { Tabs } from "@/components/account/account-tabs";
 const TABS = [
   { href: "/account", label: "Profile" },
   { href: "/account/library", label: "Purchased beats" },
+  { href: "/account/plugins", label: "Plug-ins" },
   { href: "/account/orders", label: "Order history" },
   { href: "/favorites", label: "Favorites" },
   { href: "/account/following", label: "Following" },

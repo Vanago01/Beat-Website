@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { unstable_isUnrecognizedActionError, useSearchParams } from "next/navigation";
 import { CircleAlert, CircleCheck, Clock, LockKeyhole, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -157,7 +157,19 @@ export function PluginPurchase({
 
   const buy = () =>
     startTransition(async () => {
-      const res = await startPluginCheckout({ plugin, currency });
+      let res: Awaited<ReturnType<typeof startPluginCheckout>>;
+      try {
+        res = await startPluginCheckout({ plugin, currency });
+      } catch (err) {
+        if (unstable_isUnrecognizedActionError(err)) {
+          // The page was opened before the site was updated: the new version has the button.
+          toast("The site was just updated", { description: "Loading the new version of this page: then click Buy again." });
+          window.setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        toast.error("Checkout failed", { description: "The site couldn't be reached. Check your connection and try again." });
+        return;
+      }
       if (!res.ok) {
         toast.error("Checkout failed", { description: res.error });
         return;

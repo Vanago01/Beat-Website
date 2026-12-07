@@ -91,6 +91,7 @@ const INSTALL = [
       "Unzip the download and run the Setup file inside.",
       "Windows may show “Windows protected your PC”. Click More info, then Run anyway.",
       "Open your DAW and let it look for new plug-ins. In FL Studio: OPTIONS > Manage plugins > Find installed plugins. VoiceSynth is among the effects.",
+      "Open VoiceSynth on a track. The first time, it asks you to sign in with the VBEATS account you bought it with: you do this once on each computer, and from then on it works offline too.",
     ],
   },
   {
@@ -101,6 +102,7 @@ const INSTALL = [
       "Unzip the download and open the .pkg file inside.",
       "macOS says it could not verify the package. Open System Settings > Privacy & Security, scroll down and click Open Anyway.",
       "Open your DAW. Logic and GarageBand use the Audio Unit, other DAWs the VST3. VoiceSynth is among the effects.",
+      "Open VoiceSynth on a track. The first time, it asks you to sign in with the VBEATS account you bought it with: you do this once on each computer, and from then on it works offline too.",
     ],
   },
 ];

@@ -74,6 +74,7 @@ const INSTALL = [
       "Unzip the download and run the Setup file inside.",
       "Windows may show “Windows protected your PC”. Click More info, then Run anyway.",
       "Open your DAW and let it look for new plug-ins. In FL Studio: OPTIONS > Manage plugins > Find installed plugins.",
+      "Open VOXSHIMMER on a track. The first time, it asks you to sign in with your VBEATS account: you do this once on each computer, and from then on it works offline too.",
     ],
   },
   {
@@ -84,6 +85,7 @@ const INSTALL = [
       "Unzip the download and open the .pkg file inside.",
       "macOS says it could not verify the package. Open System Settings > Privacy & Security, scroll down and click Open Anyway.",
       "Open your DAW. Logic and GarageBand use the Audio Unit, Ableton Live and FL Studio the VST3.",
+      "Open VOXSHIMMER on a track. The first time, it asks you to sign in with your VBEATS account: you do this once on each computer, and from then on it works offline too.",
     ],
   },
 ];
@@ -222,12 +224,8 @@ export default async function VoxshimmerPage() {
           ))}
         </div>
         <p className="mt-8 max-w-3xl text-sm leading-relaxed text-ink-400">
-          {plugin.name} is free software under the GNU Affero General Public License, version 3. Using it places no conditions on the music you
-          make with it. The source code is on{" "}
-          <a href={plugin.sourceUrl} target="_blank" rel="noreferrer" className="text-ink-200 underline underline-offset-4 hover:text-white">
-            GitHub
-          </a>
-          .
+          {plugin.name} is free with any VBEATS account: you sign in once in the plug-in on each computer, on as many computers as you like.
+          Using it places no conditions on the music you make with it.
         </p>
       </section>
     </div>

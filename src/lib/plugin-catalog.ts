@@ -38,8 +38,6 @@ export interface PluginListing {
   color: string;
   /** A small label on its card, e.g. "New". */
   badge?: string;
-  /** Where its source code is, for open-source plug-ins. */
-  sourceUrl?: string;
 }
 
 export const PLUGIN_CATALOG = {
@@ -68,7 +66,6 @@ export const PLUGIN_CATALOG = {
     tagline: "Ethereal shimmer for vocals",
     color: "#9b6bff",
     badge: "New",
-    sourceUrl: "https://github.com/Vanago01/VOXSHIMMER-VST",
   },
   dlay: {
     name: "DLAY",
@@ -79,7 +76,6 @@ export const PLUGIN_CATALOG = {
     imageSize: { width: 1920, height: 1080 },
     tagline: "Creative delay that bends time",
     color: "#ee5ea9",
-    sourceUrl: "https://github.com/Vanago01/DLAY-VST",
   },
 } as const satisfies Record<string, PluginListing>;
 

@@ -47,11 +47,11 @@ export const PLUGIN_CATALOG = {
     name: "VoiceSynth",
     category: "Voice to instrument",
     formats: "VST3 · AU · Windows & Mac",
-    // $25 instead of $100. The euro and złoty prices are the same amounts at the
-    // site's own rates (€1 = $1.15 = 4.25 zł), rounded to whole euros and złoty;
-    // each crossed-out price is four times the price, so it is 75% off in every currency.
+    // $25 instead of $99. The euro and złoty prices are close to the same amounts at
+    // the site's own rates (€1 = $1.15 = 4.25 zł), in whole euros and złoty picked so
+    // the discount rounds to 75% in every currency, like the badge says.
     price: { eur: 2200, pln: 9500, usd: 2500 },
-    listPrice: { eur: 8800, pln: 38000, usd: 10000 },
+    listPrice: { eur: 8700, pln: 37500, usd: 9900 },
     image: "/plugins/voicesynth/main.webp",
     imageSize: { width: 1600, height: 1025 },
     tagline: "Sing it. Hear a synthesizer.",

@@ -40,12 +40,35 @@ export interface QuickDeck {
 export const DECK_SIZE = 6;
 export const REFILL_AT = 2;
 
+/** How many bars of a beat play before Quick Search starts it (bars of four beats). */
+export const START_AFTER_BARS = 16;
+/** A preview too short to start that late starts after fewer bars, so at least this much is left to hear. */
+const MIN_LEFT_SECONDS = 20;
+
 /**
- * Where the preview starts: the biggest lift in energy between 15 and 30
+ * Where the preview starts: after 16 bars, worked out from the beat's tempo, so it
+ * starts right on the first beat of a bar (16 bars of 4 beats: 27.4 seconds at
+ * 140 BPM, 42.7 at 90). A preview too short for that starts after 8 or 4 bars, or
+ * from the beginning. A beat without a tempo starts where its waveform gets louder.
+ */
+export function startPoint(beat: Pick<BeatCard, "bpm" | "waveform" | "duration_seconds">) {
+  const bpm = Number(beat.bpm) || 0;
+  const duration = beat.duration_seconds ?? 0;
+  if (bpm < 40 || bpm > 300) return loudestLift(beat);
+  const bar = (4 * 60) / bpm;
+  for (const bars of [START_AFTER_BARS, 8, 4]) {
+    const at = bars * bar;
+    if (!duration || at + MIN_LEFT_SECONDS <= duration) return Math.round(at * 1000) / 1000;
+  }
+  return 0;
+}
+
+/**
+ * For a beat without a tempo: the biggest lift in energy between 15 and 30
  * seconds in (usually the drop or the hook), from the beat's waveform. Short
  * previews start a little way in; without a waveform, at 20 seconds.
  */
-export function startPoint(beat: Pick<BeatCard, "waveform" | "duration_seconds">) {
+function loudestLift(beat: Pick<BeatCard, "waveform" | "duration_seconds">) {
   const duration = beat.duration_seconds ?? 0;
   if (duration > 0 && duration < 40) return Math.round(Math.min(duration * 0.25, 12) * 10) / 10;
   const peaks = Array.isArray(beat.waveform) ? beat.waveform.map((p) => Number(p) || 0) : null;

@@ -39,7 +39,7 @@ interface PlayerState {
   seekTo: number | null;
   error: string | null;
 
-  /** Plays a beat; `startAt` (seconds) starts it part-way in (Quick Search starts at the drop). */
+  /** Plays a beat; `startAt` (seconds) starts it part-way in (Quick Search starts after 16 bars). */
   play: (beat: PlayerBeat, queue?: PlayerBeat[], options?: { startAt?: number }) => void;
   toggle: (beat?: PlayerBeat, queue?: PlayerBeat[]) => void;
   pause: () => void;

@@ -48,6 +48,30 @@ const MIN_LEFT_SECONDS = 20;
 /** The most a beat's first beat can be from the start of its preview (database update 24). */
 export const FIRST_BEAT_MAX_SECONDS = 30;
 
+/** The latest bar a beat can say its first beat is at (database update 25). */
+export const FIRST_BEAT_MAX_BAR = 32;
+/** Silence shorter than this is the gap every MP3 starts with, not part of the beat. */
+export const MIN_SILENCE_SECONDS = 0.1;
+
+const tempoOk = (bpm: number | null | undefined): bpm is number => typeof bpm === "number" && bpm >= 40 && bpm <= 300;
+
+/**
+ * Seconds to the first beat, from where producers say it is: the silence at the
+ * start of the file, then the bars before the beat comes in (bar 1: straight
+ * away, bar 2: after a one-bar count-in) at the beat's tempo. Without a tempo,
+ * only the silence.
+ */
+export function firstBeatAt(silence: number, bar: number, bpm: number | null | undefined) {
+  const bars = tempoOk(bpm) ? ((Math.max(1, bar) - 1) * 4 * 60) / bpm : 0;
+  return Math.round((Math.max(0, silence) + bars) * 100) / 100;
+}
+
+/** The silence part of a saved first beat: what's left after the bars before it (0 if it's only the MP3 gap). */
+export function silenceBefore(firstBeatSeconds: number, bar: number, bpm: number | null | undefined) {
+  const rest = (Number(firstBeatSeconds) || 0) - firstBeatAt(0, bar, bpm);
+  return rest < MIN_SILENCE_SECONDS ? 0 : Math.round(rest * 100) / 100;
+}
+
 /** Seconds from the start of the preview to the first beat: 0 unless set (silence, a count-in or a tag first). */
 export function firstBeat(beat: Pick<BeatCard, "first_beat_seconds">) {
   const at = Number(beat.first_beat_seconds) || 0;

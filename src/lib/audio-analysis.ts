@@ -1,9 +1,9 @@
 "use client";
 
+import { MIN_SILENCE_SECONDS } from "@/lib/quick-search";
+
 /** Quieter than this counts as silence: -60 dB, far below any intro, far above an exported file's silence. */
 const SILENCE = 10 ** (-60 / 20);
-/** Shorter silence than this is the gap every MP3 starts with, not part of the beat. */
-const MIN_SILENCE_SECONDS = 0.1;
 /** Silence is looked for this far in at most (the most a beat's first beat can be: database update 24). */
 const MAX_SILENCE_SECONDS = 30;
 

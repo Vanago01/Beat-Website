@@ -22,7 +22,7 @@ import { buildPath, uploadResumable, uploadSmall, type Bucket } from "@/lib/uplo
 import { coverUrl, previewUrl } from "@/lib/storage";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatDuration } from "@/lib/format";
-import { FIRST_BEAT_MAX_SECONDS, START_AFTER_BARS, startPoint } from "@/lib/quick-search";
+import { FIRST_BEAT_MAX_BAR, FIRST_BEAT_MAX_SECONDS, START_AFTER_BARS, firstBeatAt, silenceBefore, startPoint } from "@/lib/quick-search";
 import { usePlayer } from "@/stores/player";
 import { BPM_MAX, BPM_MIN, DEFAULT_LICENSES, LICENSE_ORDER, NOTE_NAMES, UNTITLED_BEAT, type LicenseDraft, type PriceRates } from "@/lib/constants";
 import type { BeatLicense, BeatRow } from "@/lib/types";
@@ -158,10 +158,13 @@ function BeatEditor({
   const [waveform, setWaveform] = useState<number[] | null>(Array.isArray(beat?.waveform) ? (beat!.waveform as number[]) : null);
   const [duration, setDuration] = useState<number | null>(beat?.duration_seconds ?? null);
   const [analyzing, setAnalyzing] = useState(false);
-  // Where the first beat is in the preview: typed as text so "1." can be on its way to "1.5".
-  const [firstBeat, setFirstBeat] = useState(() => String(Number(beat?.first_beat_seconds) || 0));
-  // Seconds of silence found at the start of a preview uploaded on this visit.
-  const [silence, setSilence] = useState<number | null>(null);
+  // The bar the beat comes in at, counted from where the preview's sound starts (1: straight away).
+  const [firstBar, setFirstBar] = useState(() => String(beat?.first_beat_bar ?? 1));
+  // Seconds of silence before the sound starts: measured when a preview is uploaded,
+  // and for a saved beat what's left of its first beat after the bars before it.
+  const [silence, setSilence] = useState(() =>
+    beat ? silenceBefore(Number(beat.first_beat_seconds) || 0, beat.first_beat_bar ?? 1, beat.bpm) : 0,
+  );
   const [listening, setListening] = useState(false);
   const listenRef = useRef<HTMLAudioElement | null>(null);
   const [licenses, setLicenses] = useState<LicenseDraft[]>(() =>
@@ -204,13 +207,23 @@ function BeatEditor({
   };
   useEffect(() => () => listenRef.current?.pause(), []);
 
-  const firstBeatSeconds = firstBeat.trim() === "" ? 0 : Number(firstBeat);
-  const firstBeatOk = Number.isFinite(firstBeatSeconds) && firstBeatSeconds >= 0 && firstBeatSeconds <= FIRST_BEAT_MAX_SECONDS;
+  const barNumber = Number(firstBar);
+  const barOk = firstBar.trim() !== "" && Number.isInteger(barNumber) && barNumber >= 1 && barNumber <= FIRST_BEAT_MAX_BAR;
+  const tempo = typeof bpm === "number" && bpm >= BPM_MIN && bpm <= BPM_MAX ? bpm : null;
+  const firstBeatSeconds = firstBeatAt(silence, barOk ? barNumber : 1, tempo);
+  // A bar after 1 can only be found with the tempo.
+  const needsTempo = barOk && barNumber > 1 && !tempo;
+  const firstBeatError = !barOk
+    ? `Enter a bar from 1 to ${FIRST_BEAT_MAX_BAR}.`
+    : firstBeatSeconds > FIRST_BEAT_MAX_SECONDS
+      ? `At ${tempo} BPM bar ${barNumber} is ${Math.round(firstBeatSeconds)} seconds in: the first beat can be at most ${FIRST_BEAT_MAX_SECONDS} seconds in.`
+      : null;
 
   // Plays the preview from the first beat, to hear that it lands on the drums.
   const listen = () => {
     if (listening) return stopListening();
-    if (!firstBeatOk) return void toast.error(`The first beat can be 0 to ${FIRST_BEAT_MAX_SECONDS} seconds into the preview.`);
+    if (firstBeatError) return void toast.error(firstBeatError);
+    if (needsTempo) return void toast.error("Set the BPM first", { description: `The tempo tells the site where bar ${barNumber} is.` });
     const file = rawFiles.current.preview;
     const src = file ? URL.createObjectURL(file) : previewUrl(files.preview?.path);
     if (!src) return;
@@ -268,9 +281,8 @@ function BeatEditor({
         .then(({ peaks, duration: d, leadingSilence }) => {
           setWaveform(peaks);
           setDuration(d);
-          // A new file: its own silence decides where the first beat is.
+          // A new file: bar 1 starts where its sound does.
           setSilence(leadingSilence);
-          setFirstBeat(String(leadingSilence));
         })
         .catch(() => toast.warning("Couldn't analyse this audio file", { description: "The beat will use a generic waveform." }))
         .finally(() => setAnalyzing(false));
@@ -324,7 +336,7 @@ function BeatEditor({
       if (bpm === "") return void toast.error(`Set the BPM (${BPM_MIN}–${BPM_MAX}).`);
     }
     if (bpm !== "" && (bpm < BPM_MIN || bpm > BPM_MAX)) return void toast.error(`BPM must be between ${BPM_MIN} and ${BPM_MAX}.`);
-    if (!firstBeatOk) return void toast.error(`The first beat can be 0 to ${FIRST_BEAT_MAX_SECONDS} seconds into the preview.`);
+    if (firstBeatError) return void toast.error("Check the first beat", { description: firstBeatError });
     if (uploading) return void toast.error("Please wait for uploads to finish.");
     if (status !== "draft" && problems.length) return void toast.error("Almost there", { description: problems[0] });
 
@@ -348,6 +360,7 @@ function BeatEditor({
           duration_seconds: duration,
           waveform,
           first_beat_seconds: firstBeatSeconds,
+          first_beat_bar: barNumber,
         },
         licenses: licenses.map((l) => ({ ...l, terms: l.terms ?? "" })),
         status,
@@ -443,35 +456,37 @@ function BeatEditor({
               label="First beat at"
               htmlFor="first-beat"
               className="mt-5"
-              error={firstBeatOk ? null : `Enter 0 to ${FIRST_BEAT_MAX_SECONDS} seconds.`}
+              error={firstBeatError}
               hint={
                 <>
                   {silence
-                    ? `The file is silent for its first ${silence} s${firstBeatSeconds === silence ? ", so this was set for you" : ""}. `
-                    : "Leave at 0 unless the preview starts with silence, a count-in or a tag before the beat. "}
-                  {typeof bpm === "number" && bpm >= BPM_MIN
-                    ? `Quick Search plays this beat from ${formatDuration(startPoint({ bpm, waveform, duration_seconds: duration, first_beat_seconds: firstBeatSeconds }))}, ${START_AFTER_BARS} bars after the first beat.`
-                    : `Quick Search plays this beat ${START_AFTER_BARS} bars after the first beat.`}
+                    ? `The file is silent for its first ${silence} s, so bar 1 starts when the sound does. `
+                    : "Bar 1 is the start of the preview. After a count-in or a tag, enter the bar where the beat comes in. "}
+                  {needsTempo
+                    ? `Set the BPM so the site can find bar ${barNumber}.`
+                    : tempo
+                      ? `Quick Search plays this beat from ${formatDuration(startPoint({ bpm: tempo, waveform, duration_seconds: duration, first_beat_seconds: firstBeatSeconds }))}, ${START_AFTER_BARS} bars after bar ${barOk ? barNumber : 1}.`
+                      : `Quick Search plays this beat ${START_AFTER_BARS} bars after bar ${barOk ? barNumber : 1}.`}
                 </>
               }
             >
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative w-32">
+                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ink-400">Bar</span>
                   <Input
                     id="first-beat"
                     type="number"
-                    inputMode="decimal"
-                    min={0}
-                    max={FIRST_BEAT_MAX_SECONDS}
-                    step={0.01}
-                    value={firstBeat}
+                    inputMode="numeric"
+                    min={1}
+                    max={FIRST_BEAT_MAX_BAR}
+                    step={1}
+                    value={firstBar}
                     onChange={(e) => {
                       dirty.current = true;
-                      setFirstBeat(e.target.value);
+                      setFirstBar(e.target.value);
                     }}
-                    className="pr-14"
+                    className="pl-12"
                   />
-                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-ink-400">sec</span>
                 </div>
                 <Button variant="secondary" size="md" onClick={listen} disabled={files.preview.status !== "done" && !rawFiles.current.preview}>
                   {listening ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}

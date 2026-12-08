@@ -63,6 +63,8 @@ const beatSchema = z.object({
     .max(30, "The first beat can be 0 to 30 seconds into the preview")
     .transform((s) => Math.round(s * 100) / 100)
     .optional(),
+  // The bar the beat comes in at, counted from where the sound starts (database update 25).
+  first_beat_bar: z.number().int().min(1, "The first beat's bar can be 1 to 32").max(32, "The first beat's bar can be 1 to 32").optional(),
 });
 
 const saveSchema = z.object({

@@ -889,6 +889,19 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sign_in_attempts": {
+                  Row: {
+                    "created_at": string,"id": number,"key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"key": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"key"?: string
+                  }
+                  Relationships: [
+                  ]
                 },"user_blocks": {
                   Row: {
                     "blocked_id": string,"blocker_id": string,"created_at": string

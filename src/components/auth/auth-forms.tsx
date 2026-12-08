@@ -2,13 +2,14 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { unstable_isUnrecognizedActionError, useRouter, useSearchParams } from "next/navigation";
 import { CircleCheck, Eye, EyeOff, LoaderCircle, MailCheck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { env } from "@/lib/env";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { signInWithUsername } from "@/actions/sign-in";
 import { safeNextPath } from "@/lib/utils";
 
 const siteHost = (() => {
@@ -49,10 +50,14 @@ function friendlyAuthError(message: string) {
   return message;
 }
 
+/** "name@example.com" is an email; anything else (with or without an @ in front) is a username. */
+const looksLikeEmail = (value: string) => /^[^@\s]+@[^@\s]+$/.test(value);
+
 export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"), "/account");
+  // The account's email or its username.
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(params.get("error"));
@@ -64,11 +69,32 @@ export function LoginForm() {
     setError(null);
     startTransition(async () => {
       const supabase = getSupabaseBrowserClient();
-      const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (err) {
-        setUnconfirmed(/email not confirmed/i.test(err.message));
-        setError(friendlyAuthError(err.message));
-        return;
+      const login = email.trim();
+      if (looksLikeEmail(login)) {
+        const { error: err } = await supabase.auth.signInWithPassword({ email: login, password });
+        if (err) {
+          setUnconfirmed(/email not confirmed/i.test(err.message));
+          setError(friendlyAuthError(err.message));
+          return;
+        }
+      } else {
+        // A username: the server finds the account and signs in, then the browser keeps the session.
+        setUnconfirmed(false);
+        let result: Awaited<ReturnType<typeof signInWithUsername>>;
+        try {
+          result = await signInWithUsername({ username: login, password });
+        } catch (err) {
+          if (unstable_isUnrecognizedActionError(err)) {
+            toast("The site was just updated", { description: "Loading the new version of this page: then sign in again." });
+            window.setTimeout(() => window.location.reload(), 1500);
+            return;
+          }
+          setError("The site couldn't be reached. Check your connection and try again.");
+          return;
+        }
+        if (!result.ok) return void setError(result.error);
+        const { error: err } = await supabase.auth.setSession(result.session);
+        if (err) return void setError(friendlyAuthError(err.message));
       }
       // Two-factor set up: the password alone isn't enough — ask for the code.
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -95,8 +121,21 @@ export function LoginForm() {
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
       <FormHeader title="Welcome back" subtitle={<>New here? <Link href={`/register${next !== "/account" ? `?next=${encodeURIComponent(next)}` : ""}`} className="text-white underline-offset-4 hover:underline">Create a free account</Link></>} />
-      <Field label="Email" htmlFor="email">
-        <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@studio.com" data-autofocus />
+      <Field label="Email or username" htmlFor="email">
+        <Input
+          id="email"
+          type="text"
+          inputMode="email"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@studio.com or username"
+          data-autofocus
+        />
       </Field>
       <Field label={<span className="flex w-full justify-between">Password <Link href="/forgot-password" className="text-xs font-normal text-ink-400 hover:text-white">Forgot password?</Link></span>} htmlFor="password">
         <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />

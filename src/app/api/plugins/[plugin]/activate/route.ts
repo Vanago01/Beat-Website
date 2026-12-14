@@ -8,17 +8,22 @@ import { isPluginSlug, PLUGINS } from "@/lib/plugins";
 import type { PluginSlug } from "@/lib/plugin-catalog";
 import { ownsPlugin } from "@/lib/plugin-purchases";
 import { signLicence } from "@/lib/plugin-licence";
+import { accountKey, connectionKey, findAccountByUsername, normaliseUsername, recordFailure, USERNAME_WINDOW_MINUTES } from "@/lib/username-sign-in";
 
 /**
- * Signing in from a plug-in, once per computer. The plug-in sends the email and
- * password of a VBEATS account (and the 6-digit code when the account has two-factor
- * sign-in), and the computer's ID. If the account may use the plug-in - any account for
+ * Signing in from a plug-in, once per computer. The plug-in sends the email or username
+ * and the password of a VBEATS account (and the 6-digit code when the account has
+ * two-factor sign-in), and the computer's ID. If the account may use the plug-in - any account for
  * a free plug-in, a paid purchase for one that costs money - the answer is a licence for
  * that computer, which the plug-in checks and keeps (src/lib/plugin-licence.ts).
  * Otherwise it says why, in words the plug-in shows as they are.
  *
  *   POST /api/plugins/voicesynth/activate
- *   { "email": "...", "password": "...", "code": "123456", "machine": "<hex>", "computer": "Studio Mac" }
+ *   { "login": "email or username", "password": "...", "code": "123456", "machine": "<hex>", "computer": "Studio Mac" }
+ *
+ * (Copies before VoiceSynth 1.7, DLAY 1.3 and VOXSHIMMER 1.2 send "email" in place of
+ * "login", always with an email in it.) A username is looked up as on the website's
+ * sign-in page, with the same limit on wrong passwords (src/lib/username-sign-in.ts).
  *
  *   { "ok": true, "licence": "<payload>.<signature>", "email": "...", "name": "..." }
  *   { "ok": false, "reason": "not_purchased", "message": "...", "url": "https://.../plugins/voicesynth" }
@@ -90,7 +95,8 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/plugins
     body = {};
   }
 
-  const email = text(body.email, 320)?.trim() ?? "";
+  const fromLoginField = typeof body.login === "string";
+  const login = (text(body.login, 320) ?? text(body.email, 320) ?? "").trim();
   const password = text(body.password, 200) ?? "";
   const code = (text(body.code, 20) ?? "").replace(/\s/g, "");
   const machine = text(body.machine, 128)?.toLowerCase() ?? "";
@@ -98,13 +104,56 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/plugins
   if (!/^[0-9a-f]{32,128}$/.test(machine)) {
     return fail({ reason: "invalid_request", message: "This copy of the plug-in sent an incomplete request. Update it from VBEATS." }, 400);
   }
-  if (!email || !email.includes("@") || !password) {
-    return fail({ reason: "invalid_request", message: "Enter the email and password of your VBEATS account." }, 400);
+  if (!login || !password) {
+    return fail({ reason: "invalid_request", message: "Enter the email or username and the password of your VBEATS account." }, 400);
   }
   if (code && !/^\d{6}$/.test(code)) {
     return fail({ reason: "wrong_code", message: "Enter the 6-digit code from your authenticator app." });
   }
   if (!env.supabaseUrl || !env.supabaseKey || !serverEnv.supabaseSecretKey) return fail(unavailable(), 503);
+
+  // With a username, the account's email is looked up first (it isn't shown unless the
+  // password is right). Each wrong password is counted, as on the website.
+  let email = login;
+  let username: string | null = null;
+  let connection = "";
+  let usernameAccount = "";
+  // An email as the website's sign-in page tells them apart ("@name" is a username).
+  // Older copies only ever send emails, in the "email" field.
+  const isEmail = /^[^@\s]+@[^@\s]+$/.test(login) || (!fromLoginField && login.includes("@"));
+  if (!isEmail) {
+    username = normaliseUsername(login);
+    const shown = login.replace(/^@/, "");
+    if (!username) {
+      return fail({
+        reason: "no_account",
+        message: `There's no VBEATS account with the username ${shown}. Check the spelling, sign in with your email, or create a free account on VBEATS.`,
+        url: page("/register"),
+      });
+    }
+    connection = connectionKey(request.headers);
+    const account = await findAccountByUsername(createSupabaseAdminClient(), username, connection).catch(
+      () => ({ found: false, reason: "unavailable" }) as const,
+    );
+    if (!account.found) {
+      if (account.reason === "limited") {
+        return fail({
+          reason: "too_many_attempts",
+          message: `Too many tries. Wait ${USERNAME_WINDOW_MINUTES} minutes, or sign in with your email instead.`,
+        });
+      }
+      if (account.reason === "no_account") {
+        return fail({
+          reason: "no_account",
+          message: `There's no VBEATS account with the username ${username}. Check the spelling, sign in with your email, or create a free account on VBEATS.`,
+          url: page("/register"),
+        });
+      }
+      return fail(unavailable(), 503);
+    }
+    email = account.email;
+    usernameAccount = accountKey(account.userId);
+  }
 
   // A client of its own for this one sign-in: nothing is kept, and it's signed out below.
   const auth = createClient<Database>(env.supabaseUrl, env.supabaseKey, {
@@ -119,7 +168,9 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/plugins
       if (errorCode === "email_not_confirmed" || /email not confirmed/i.test(signInError?.message ?? "")) {
         return fail({
           reason: "email_not_confirmed",
-          message: `Confirm your email first: open the link we sent to ${email}, then sign in here again.`,
+          message: username
+            ? "Confirm your email first: open the link we sent you when you signed up, then sign in here again."
+            : `Confirm your email first: open the link we sent to ${email}, then sign in here again.`,
         });
       }
       if (errorCode === "user_banned") {
@@ -129,6 +180,15 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/plugins
         return fail({ reason: "too_many_attempts", message: "Too many tries. Wait a few minutes, then try again." });
       }
       if (errorCode === "invalid_credentials" || signInError?.status === 400) {
+        if (username) {
+          // The account exists (it was just looked up): the password is wrong.
+          await recordFailure(createSupabaseAdminClient(), [connection, usernameAccount]).catch(() => {});
+          return fail({
+            reason: "wrong_password",
+            message: "Wrong password for this account. Try again, or reset it on VBEATS.",
+            url: page("/forgot-password"),
+          });
+        }
         const exists = await accountExists(email);
         if (exists === false) {
           return fail({
@@ -186,7 +246,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/plugins
     if (!owned) {
       return fail({
         reason: "not_purchased",
-        message: `${pluginName} isn't purchased on this account (${user.email ?? email}). Buy it on VBEATS, then sign in here again.`,
+        message: `${pluginName} isn't purchased on this account (${username ?? user.email ?? email}). Buy it on VBEATS, then sign in here again.`,
         url: page(`/plugins/${slug}`),
       });
     }

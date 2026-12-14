@@ -154,7 +154,7 @@ export function ExploreView({
   return (
     <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] xl:gap-12">
       <aside className="hidden lg:block">
-        <div className="glass sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-3xl px-5 py-1">
+        <div className="glass sticky top-24 max-h-[calc(100svh-7rem)] overflow-y-auto rounded-3xl px-5 py-1">
           <div className="flex items-center justify-between border-b border-white/[0.06] py-4">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <SlidersHorizontal className="h-4 w-4" /> Filters
@@ -172,7 +172,7 @@ export function ExploreView({
 
       <div className="min-w-0">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label className="glass flex h-12 flex-1 items-center gap-3 rounded-full px-5 focus-within:border-accent/50">
+          <label className="glass focus-ring flex h-12 flex-1 items-center gap-3 rounded-full px-5 focus-within:border-accent/50">
             <Search className="h-4 w-4 shrink-0 text-ink-300" />
             <input
               value={query}
@@ -285,7 +285,7 @@ export function ExploreView({
         </div>
       </div>
 
-      <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} side="bottom" label="Filters" className="h-[88dvh]">
+      <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} side="bottom" label="Filters" className="h-[88svh]">
         <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
           <p className="font-display text-lg font-bold">Filters</p>
           <div className="flex items-center gap-3">

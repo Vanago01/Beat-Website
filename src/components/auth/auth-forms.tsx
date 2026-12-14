@@ -270,10 +270,16 @@ export function RegisterForm() {
       </Field>
       <Field label="Password" htmlFor="reg-password" hint="At least 8 characters. Longer is stronger.">
         <PasswordInput id="reg-password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" />
-        <div className="mt-1 flex gap-1.5" aria-hidden>
-          {[1, 2, 3].map((n) => (
-            <span key={n} className={`h-1 flex-1 rounded-full transition-colors ${strength >= n ? (strength === 1 ? "bg-warning" : strength === 2 ? "bg-accent" : "bg-success") : "bg-white/10"}`} />
-          ))}
+        <div className="mt-1 flex items-center gap-3">
+          <div className="flex flex-1 gap-1.5" aria-hidden>
+            {[1, 2, 3].map((n) => (
+              <span key={n} className={`h-1 flex-1 rounded-full transition-colors ${strength >= n ? (strength === 1 ? "bg-warning" : strength === 2 ? "bg-accent" : "bg-success") : "bg-white/10"}`} />
+            ))}
+          </div>
+          {/* The colour alone doesn't say it: name the strength in words too. */}
+          <span className="h-4 w-16 text-right text-xs font-medium leading-4 text-ink-300" aria-live="polite">
+            {password ? ["Too short", "Weak", "Good", "Strong"][strength] : ""}
+          </span>
         </div>
       </Field>
       <label className="flex cursor-pointer items-start gap-3 text-sm text-ink-300">

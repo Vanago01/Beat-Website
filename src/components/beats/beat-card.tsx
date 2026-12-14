@@ -11,6 +11,10 @@ import { toPlayerBeat, usePlayer } from "@/stores/player";
 import { keyName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { BeatCard as BeatCardType } from "@/lib/types";
+import { easedFade } from "@/lib/eased-gradient";
+
+// Darkens the bottom (for the title) and a little of the top (for the badges), with eased fades.
+const COVER_SHADE = `${easedFade("to top", "#000", 0.7, 0, 50)}, ${easedFade("to bottom", "#000", 0.25, 0, 50)}`;
 
 export function BeatMeta({ beat, className }: { beat: Pick<BeatCardType, "genre_name" | "genre" | "bpm" | "key_note" | "key_mode">; className?: string }) {
   return (
@@ -51,7 +55,7 @@ export function BeatCard({
       >
         <Link href={`/beats/${beat.slug}`} className="absolute inset-0" aria-label={`${beat.title} by ${beat.producer_name}${beat.collaborator_name ? ` & ${beat.collaborator_name}` : ""}`}>
           <BeatCover path={beat.cover_path} title={beat.title} seed={beat.id} priority={priority} className="h-full w-full" />
-          <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/25 opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
+          <span style={{ backgroundImage: COVER_SHADE }} className="absolute inset-0 opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
         </Link>
 
         <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">

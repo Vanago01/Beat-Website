@@ -52,6 +52,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
             toast: "!bg-ink-850/95 !backdrop-blur-xl !border !border-white/10 !rounded-2xl !text-ink-50 !shadow-2xl",
             description: "!text-ink-300",
             actionButton: "!bg-white !text-ink-950 !rounded-full",
+            // Same meaning as the default green / red / yellow, in the site's own shades.
+            success: "[&_[data-icon]]:!text-success",
+            error: "[&_[data-icon]]:!text-danger",
+            warning: "[&_[data-icon]]:!text-warning",
+            info: "[&_[data-icon]]:!text-accent-300",
           },
         }}
       />

@@ -42,7 +42,7 @@ export function PluginCard({ plugin, pricing, eager }: { plugin: PluginListItem;
             alt={`The ${plugin.name} plug-in`}
             sizes="(min-width: 1400px) 350px, (min-width: 1024px) 26vw, (min-width: 640px) 38vw, 80vw"
             loading={eager ? "eager" : "lazy"}
-            className="h-auto max-h-full w-auto max-w-full rounded-[10px] shadow-[0_28px_50px_-20px_rgba(0,0,0,0.8),0_0_0_1px_rgba(0,0,0,0.25)] transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
+            className="h-auto max-h-full w-auto max-w-full rounded-[10px] shadow-[0_28px_50px_-20px_color-mix(in_oklab,var(--plugin)_25%,rgb(0_0_0/0.8)),0_0_0_1px_rgb(0_0_0/0.25)] transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
           />
         </div>
         {badge ? (

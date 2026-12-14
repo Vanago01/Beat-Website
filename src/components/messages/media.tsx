@@ -244,8 +244,9 @@ export function DraftFiles({ files, onRemove }: { files: DraftFile[]; onRemove: 
             </span>
           )}
           {f.status === "failed" && (
-            <span className="absolute inset-0 grid place-items-center rounded-xl bg-black/55 text-danger" title={f.error}>
-              <AlertCircle className="h-5 w-5" />
+            <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 rounded-xl bg-black/60 text-danger" title={f.error}>
+              <AlertCircle className="h-4 w-4" />
+              <span className="text-[11px] font-semibold text-white">Failed</span>
             </span>
           )}
           <button

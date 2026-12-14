@@ -46,7 +46,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">
             </Link>
           ))}
         </nav>
-        <Form action="/admin/users" className="glass flex h-10 items-center gap-2 rounded-full px-4">
+        <Form action="/admin/users" className="glass focus-ring flex h-10 items-center gap-2 rounded-full px-4">
           {role && <input type="hidden" name="role" value={role} />}
           <Search className="h-4 w-4 text-ink-400" />
           <input name="q" defaultValue={q} placeholder="Username, email or name…" className="w-56 bg-transparent text-sm outline-none placeholder:text-ink-400" aria-label="Search users" />

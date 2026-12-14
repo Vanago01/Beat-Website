@@ -20,7 +20,7 @@ function NotificationsPanel({ close }: { close: () => void }) {
   useEffect(() => watchNotifications(), []);
   const shown = items?.slice(0, 8);
   return (
-    <div className="flex max-h-[min(36rem,calc(100dvh-6rem))] flex-col">
+    <div className="flex max-h-[min(36rem,calc(100svh-6rem))] flex-col">
       <div className="flex items-center justify-between px-4 pb-2 pt-3">
         <p className="font-display text-base font-bold tracking-tight">Notifications</p>
         <Link href="/notifications" onClick={close} role="menuitem" className="rounded-full px-2.5 py-1 text-xs font-medium text-ink-300 transition hover:bg-white/[0.07] hover:text-white">

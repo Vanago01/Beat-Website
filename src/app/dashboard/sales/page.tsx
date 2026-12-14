@@ -79,7 +79,7 @@ async function Sales() {
                     ) : (
                       <span className="block truncate font-medium">{s.beat_title}</span>
                     )}
-                    <span className="text-xs text-ink-400">{s.license_name} · #{s.order_number}</span>
+                    <span className="text-xs text-ink-400">{s.license_name} · <span className="font-mono">#{s.order_number}</span></span>
                     {s.split_with && (
                       <span className="block text-xs text-accent-300">
                         {!s.beat_id

@@ -4,6 +4,9 @@ import { ArrowUpRight } from "lucide-react";
 import { coverUrl } from "@/lib/storage";
 import { hashString } from "@/lib/utils";
 import type { GenreStat } from "@/lib/types";
+import { easedFade } from "@/lib/eased-gradient";
+
+const TILE_SHADE = easedFade("to top", "var(--color-ink-950)", 0.9);
 
 /**
  * The genres on the home page: the biggest one as a large tile, the rest beside it
@@ -47,7 +50,7 @@ function GenreTile({ genre: g, large, className = "" }: { genre: GenreStat; larg
           style={{ background: `radial-gradient(90% 90% at 20% 10%, hsl(${hue} 70% 55% / 0.55), transparent 60%), radial-gradient(80% 80% at 90% 100%, hsl(${(hue + 60) % 360} 75% 50% / 0.45), transparent 60%)` }}
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-ink-950/90 via-ink-950/20 to-transparent" />
+      <div className="absolute inset-0" style={{ backgroundImage: TILE_SHADE }} />
       <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-2 md:inset-x-5 md:bottom-5">
         <div>
           <p className={`font-display font-bold tracking-tight ${large ? "text-3xl md:text-5xl" : "text-lg md:text-xl"}`}>{g.name}</p>

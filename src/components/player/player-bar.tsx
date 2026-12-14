@@ -218,7 +218,7 @@ export function PlayerBar() {
       </div>
 
       {/* Mobile full-screen player */}
-      <Sheet open={expanded} onClose={() => setExpanded(false)} side="bottom" label="Now playing" className="h-[92dvh]">
+      <Sheet open={expanded} onClose={() => setExpanded(false)} side="bottom" label="Now playing" className="h-[92svh]">
         <div className="flex h-full flex-col px-6 pb-8 pt-4">
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => setExpanded(false)} className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.06]" aria-label="Collapse player">

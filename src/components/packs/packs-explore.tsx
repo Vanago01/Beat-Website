@@ -91,7 +91,7 @@ export function PacksExplore({ packs, initial }: { packs: PackCardRow[]; initial
   return (
     <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <label className="glass flex h-12 flex-1 items-center gap-3 rounded-full px-5 focus-within:border-accent/50">
+        <label className="glass focus-ring flex h-12 flex-1 items-center gap-3 rounded-full px-5 focus-within:border-accent/50">
           <Search className="h-4 w-4 shrink-0 text-ink-300" />
           <input
             value={query}

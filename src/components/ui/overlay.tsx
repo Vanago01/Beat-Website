@@ -108,7 +108,7 @@ export function Modal({
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={cn(
-          "glass-strong relative flex max-h-[92dvh] w-full animate-fade-up flex-col overflow-hidden rounded-t-3xl shadow-2xl outline-none sm:rounded-3xl",
+          "glass-strong relative flex max-h-[92svh] w-full animate-fade-up flex-col overflow-hidden rounded-t-3xl shadow-2xl outline-none sm:rounded-3xl",
           widths[size],
           className,
         )}
@@ -121,7 +121,7 @@ export function Modal({
                   {title}
                 </h2>
               )}
-              {description && <p className="mt-1 text-sm text-ink-300">{description}</p>}
+              {description && <p className={cn("mt-1 text-sm text-ink-300", typeof description === "string" && /^[“"‘]/.test(description) && "hang-quote")}>{description}</p>}
             </div>
             <button
               onClick={onClose}
@@ -163,7 +163,7 @@ export function Sheet({
   const position = {
     right: "inset-y-0 right-0 h-full w-[min(26rem,100vw)] border-l animate-[sheet-in-right_0.45s_var(--ease-out-expo)_both]",
     left: "inset-y-0 left-0 h-full w-[min(22rem,100vw)] border-r animate-[sheet-in-left_0.45s_var(--ease-out-expo)_both]",
-    bottom: "inset-x-0 bottom-0 max-h-[90dvh] w-full rounded-t-3xl border-t animate-[sheet-in-bottom_0.45s_var(--ease-out-expo)_both]",
+    bottom: "inset-x-0 bottom-0 max-h-[90svh] w-full rounded-t-3xl border-t animate-[sheet-in-bottom_0.45s_var(--ease-out-expo)_both]",
   }[side];
 
   return createPortal(

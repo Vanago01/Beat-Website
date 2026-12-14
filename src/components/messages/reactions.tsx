@@ -182,7 +182,7 @@ export function EmojiPicker({ onPick, current }: { onPick: (emoji: string) => vo
 
   return (
     <div className="flex flex-col">
-      <label className="flex h-11 items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-4 focus-within:border-accent/50">
+      <label className="focus-ring flex h-11 items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-4 focus-within:border-accent/50">
         <Search className="h-4 w-4 shrink-0 text-ink-300" />
         <input
           value={query}
@@ -223,7 +223,7 @@ export function EmojiPicker({ onPick, current }: { onPick: (emoji: string) => vo
           ))}
         </div>
       )}
-      <div ref={grid} className="mt-3 h-[min(18rem,45dvh)] overflow-y-auto overscroll-contain" role={q ? "region" : "tabpanel"} aria-label={q ? "Search results" : undefined}>
+      <div ref={grid} className="mt-3 h-[min(18rem,45svh)] overflow-y-auto overscroll-contain" role={q ? "region" : "tabpanel"} aria-label={q ? "Search results" : undefined}>
         {failed ? (
           <p className="py-10 text-center text-sm text-ink-400">Couldn&apos;t load the emojis. Check your connection.</p>
         ) : !groups ? (

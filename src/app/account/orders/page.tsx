@@ -58,7 +58,7 @@ async function Orders() {
           <li key={p.id} className="glass rounded-3xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="font-display text-lg font-bold">Purchase #{p.purchase_number}</p>
+                <p className="font-display text-lg font-bold">Purchase <span className="font-mono font-semibold">#{p.purchase_number}</span></p>
                 <p className="text-xs text-ink-400">{formatDateTime(p.paid_at ?? p.created_at)}</p>
               </div>
               <div className="flex items-center gap-3">
@@ -89,7 +89,7 @@ async function Orders() {
           <li key={o.id} className="glass rounded-3xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="font-display text-lg font-bold">Order #{o.order_number}</p>
+                <p className="font-display text-lg font-bold">Order <span className="font-mono font-semibold">#{o.order_number}</span></p>
                 <p className="text-xs text-ink-400">{formatDateTime(o.paid_at ?? o.created_at)}</p>
               </div>
               <div className="flex items-center gap-3">

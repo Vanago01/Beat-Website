@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Applies the saved theme and colour before the first paint (no flash, pages stay static). */}
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
       </head>
-      <body className="grain min-h-dvh bg-ink-950 text-ink-50 antialiased">
+      <body className="grain min-h-svh bg-ink-950 text-ink-50 antialiased">
         <div className="ambient" aria-hidden />
         <AppProviders>
           <Navbar />

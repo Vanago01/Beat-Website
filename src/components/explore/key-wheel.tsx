@@ -77,7 +77,7 @@ export function KeyWheel({ value, onChange }: { value: number[]; onChange: (grou
                 d={sector(66, 106, a0, a1)}
                 style={on ? { fill: `url(#${gradientId})` } : undefined}
                 className={cn(
-                  "stroke-white/[0.08] transition-all duration-200",
+                  "stroke-white/[0.08] transition-all duration-200 group-focus-visible/key:stroke-accent-300 group-focus-visible/key:[stroke-width:2]",
                   !on && "fill-white/[0.04] group-hover/key:fill-white/[0.12] group-focus-visible/key:fill-white/[0.16]",
                 )}
               />

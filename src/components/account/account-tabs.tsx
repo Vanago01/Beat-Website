@@ -20,8 +20,10 @@ function TabsView({ items, pathname }: { items: TabItem[]; pathname: string | nu
     );
   const best = items.map((t, i) => ({ href: t.href, s: score(t, i) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s)[0];
   const activeHref = best?.href;
+  // From sm up the row starts one pill-padding to the left (sm:-mx-4 in effect, since mobile already
+  // uses -mx-4), so tab text lines up with the heading above and the highlight reaches out past it.
   return (
-    <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Section">
+    <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 sm:px-0" aria-label="Section">
       {items.map((t) => {
         const active = t.href === activeHref;
         return (

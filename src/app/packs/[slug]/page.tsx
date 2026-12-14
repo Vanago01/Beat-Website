@@ -79,7 +79,7 @@ async function PackDetail({ params }: { params: PageProps<"/packs/[slug]">["para
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="relative isolate overflow-hidden">
         {art && (
-          <div className="absolute inset-x-0 top-0 -z-10 h-[620px] overflow-hidden opacity-40 [mask-image:linear-gradient(to_bottom,black_35%,transparent)] light:opacity-30" aria-hidden>
+          <div className="absolute inset-x-0 top-0 -z-10 h-[620px] overflow-hidden opacity-40 mask-fade-cover light:opacity-30" aria-hidden>
             <div className="absolute inset-0 scale-125 blur-[110px] saturate-150" style={{ background: `url(${art}) center/cover` }} />
           </div>
         )}

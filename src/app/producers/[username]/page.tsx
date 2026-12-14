@@ -18,6 +18,10 @@ import { SOCIAL_FIELDS, type SocialKey } from "@/lib/constants";
 import { hashString } from "@/lib/utils";
 import { isSellerRole } from "@/lib/auth";
 import { SHARE_IMAGE } from "@/lib/share-image";
+import { easedFade } from "@/lib/eased-gradient";
+
+// The banner eases into the page colour at the bottom.
+const BANNER_SHADE = easedFade("to top", "var(--color-ink-950)");
 
 export async function generateMetadata({ params }: PageProps<"/producers/[username]">): Promise<Metadata> {
   const { username } = await params;
@@ -73,7 +77,7 @@ async function Producer({ params }: { params: PageProps<"/producers/[username]">
             style={{ background: `radial-gradient(80% 120% at 20% 0%, hsl(${hue} 70% 50% / 0.55), transparent 60%), radial-gradient(70% 100% at 90% 100%, hsl(${(hue + 70) % 360} 70% 45% / 0.45), transparent 60%), var(--color-ink-900)` }}
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-ink-950/30 to-ink-950" />
+        <div className="absolute inset-0" style={{ backgroundImage: BANNER_SHADE }} />
       </div>
       <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
         <div className="relative -mt-20 flex flex-col gap-6 md:-mt-24 md:flex-row md:items-end md:justify-between">

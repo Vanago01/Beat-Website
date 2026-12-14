@@ -167,7 +167,7 @@ function CommentItem({
             {timeAgo(c.created_at)}
           </time>
         </p>
-        <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-ink-200 [overflow-wrap:anywhere]">
+        <p className={cn("mt-1 whitespace-pre-line text-sm leading-relaxed text-ink-200 [overflow-wrap:anywhere]", !mention && /^[“"‘]/.test(c.body) && "hang-quote")}>
           {mention && (
             <>
               <Link href={`/producers/${mention}`} className="font-medium text-accent-300 hover:underline">

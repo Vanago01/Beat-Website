@@ -219,7 +219,7 @@ export function MoneyInput({
     if (!focused.current) setText((value / 100).toFixed(2));
   }, [value]);
   return (
-    <div className={cn("flex h-10 items-center rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 focus-within:border-accent/70", disabled && "opacity-50")}>
+    <div className={cn("focus-ring flex h-10 items-center rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 focus-within:border-accent/70", disabled && "opacity-50")}>
       {prefix && <span className="mr-1 text-sm text-ink-400">{prefix}</span>}
       <input
         inputMode="decimal"
@@ -291,7 +291,7 @@ export function MoodPicker({ value, onChange }: { value: string[]; onChange: (mo
         </span>
       ))}
       {!full && (
-        <span className="inline-flex h-9 items-center gap-1 rounded-full border border-dashed border-white/20 pl-4 pr-1 transition focus-within:border-accent/70 focus-within:bg-white/[0.03]">
+        <span className="focus-ring inline-flex h-9 items-center gap-1 rounded-full border border-dashed border-white/20 pl-4 pr-1 transition focus-within:border-accent/70 focus-within:bg-white/[0.03]">
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}

@@ -471,7 +471,7 @@ export function QuickSearch({ intro }: { intro?: ReactNode }) {
                   releaseFocus(e);
                   decide("like");
                 }}
-                className="grid h-16 w-16 place-items-center rounded-full bg-[#ff5c8a] text-white shadow-[0_10px_30px_-8px_#ff5c8a] transition hover:scale-105 active:scale-95"
+                className="grid h-16 w-16 place-items-center rounded-full bg-heart text-white shadow-[0_10px_30px_-8px_var(--color-heart)] transition hover:scale-105 active:scale-95"
                 aria-label={`Like ${current.title}`}
                 title="Like (→)"
                 data-testid="quick-like"

@@ -5,6 +5,10 @@ import { Avatar } from "@/components/ui/avatar";
 import { coverUrl } from "@/lib/storage";
 import { formatCompact } from "@/lib/format";
 import type { ProducerSummary } from "@/lib/types";
+import { easedFade, veil } from "@/lib/eased-gradient";
+
+// The banner eases into the card colour at the bottom.
+const BANNER_SHADE = `${easedFade("to top", "var(--color-ink-900)")}, ${veil("var(--color-ink-900)", 0.2)}`;
 
 export function ProducerCard({ producer }: { producer: ProducerSummary }) {
   const covers = producer.covers.slice(0, 3);
@@ -25,7 +29,7 @@ export function ProducerCard({ producer }: { producer: ProducerSummary }) {
             <div className="h-full flex-1 bg-gradient-to-r from-accent/40 to-electric/30" />
           )}
         </div>
-        <div className="absolute inset-0 bg-gradient-to-b from-ink-900/20 to-ink-900" />
+        <div className="absolute inset-0" style={{ backgroundImage: BANNER_SHADE }} />
       </div>
       <div className="relative mt-8">
         <Avatar path={producer.avatar_path} name={producer.name} size={64} className="ring-4 ring-ink-900" />

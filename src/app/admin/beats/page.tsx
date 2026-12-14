@@ -63,7 +63,7 @@ async function BeatsList({ searchParams }: { searchParams: PageProps<"/admin/bea
           ))}
         </nav>
         <div className="flex gap-2">
-          <Form action="/admin/beats" className="glass flex h-10 items-center gap-2 rounded-full px-4">
+          <Form action="/admin/beats" className="glass focus-ring flex h-10 items-center gap-2 rounded-full px-4">
             <input type="hidden" name="status" value={status} />
             <Search className="h-4 w-4 text-ink-400" />
             <input name="q" defaultValue={q} placeholder="Search titles…" className="w-48 bg-transparent text-sm outline-none placeholder:text-ink-400" aria-label="Search beats" />

@@ -9,9 +9,9 @@ import { notificationHref, notificationTitle, type NotificationItem } from "@/li
 import { cn } from "@/lib/utils";
 
 const KIND: Record<string, { icon: LucideIcon; tone: string }> = {
-  like: { icon: Heart, tone: "bg-[#ff5c8a] text-white" },
+  like: { icon: Heart, tone: "bg-heart text-white" },
   sale: { icon: ShoppingBag, tone: "bg-success text-white" },
-  free_download: { icon: Download, tone: "bg-sky-500 text-white" },
+  free_download: { icon: Download, tone: "bg-electric text-white" },
   follow: { icon: UserPlus, tone: "bg-accent text-on-accent" },
   collab_invite: { icon: Handshake, tone: "bg-warning text-ink-950" },
   collab_accepted: { icon: Handshake, tone: "bg-success text-white" },
@@ -20,8 +20,8 @@ const KIND: Record<string, { icon: LucideIcon; tone: string }> = {
   pack_approved: { icon: CheckCircle2, tone: "bg-success text-white" },
   beat_rejected: { icon: XCircle, tone: "bg-danger text-white" },
   pack_rejected: { icon: XCircle, tone: "bg-danger text-white" },
-  comment: { icon: MessageCircle, tone: "bg-sky-500 text-white" },
-  comment_reply: { icon: Reply, tone: "bg-sky-500 text-white" },
+  comment: { icon: MessageCircle, tone: "bg-electric text-white" },
+  comment_reply: { icon: Reply, tone: "bg-electric text-white" },
 };
 
 const clockFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -147,7 +147,9 @@ export function NotificationRow({
         <span className="block text-[13.5px] leading-snug text-ink-200">
           <Sentence n={n} />
         </span>
-        {detail && <span className="mt-0.5 block truncate text-xs text-ink-300">{detail}</span>}
+        {/* A quoted excerpt hangs its opening mark left of the line, so the words line up with the title.
+            (A margin rather than text-indent: this line is truncated, which would clip an indent.) */}
+        {detail && <span className={cn("mt-0.5 block truncate text-xs text-ink-300", detail.startsWith("“") && "-ml-[0.42em]")}>{detail}</span>}
         <time dateTime={n.created_at} className={cn("mt-1 block text-[11.5px]", isNew ? "font-medium text-accent-300" : "text-ink-400")}>
           {timeAgo(n.created_at, now)} · {notificationTime(n.created_at, now)}
         </time>

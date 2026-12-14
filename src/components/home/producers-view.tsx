@@ -47,7 +47,7 @@ export function ProducersView({ initial }: { initial: SearchResult<ProducerSumma
 
   return (
     <>
-      <label className="glass flex h-12 max-w-xl items-center gap-3 rounded-full px-5 focus-within:border-accent/50">
+      <label className="glass focus-ring flex h-12 max-w-xl items-center gap-3 rounded-full px-5 focus-within:border-accent/50">
         <Search className="h-4 w-4 text-ink-300" />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search producers…" className="h-full w-full bg-transparent text-sm outline-none placeholder:text-ink-400" aria-label="Search producers" type="search" />
         {query && (

@@ -45,7 +45,7 @@ export function FavoriteButton({
         "grid shrink-0 place-items-center rounded-full transition-all duration-200 active:scale-90",
         size === "md" ? "h-9 w-9" : "h-8 w-8",
         variant === "glass" ? "glass hover:bg-white/15" : "hover:bg-white/[0.07]",
-        active ? "text-[#ff5c8a]" : "text-ink-100 hover:text-white",
+        active ? "text-heart" : "text-ink-100 hover:text-white",
         className,
       )}
     >

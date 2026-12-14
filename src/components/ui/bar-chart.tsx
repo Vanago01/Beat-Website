@@ -128,7 +128,7 @@ export function BarChart({
                   onPointerEnter={() => setActive(i)}
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
-                  className="cursor-default outline-none"
+                  className="cursor-default rounded outline-none focus-visible:stroke-accent-400 focus-visible:[stroke-width:2]"
                 />
               </g>
             );

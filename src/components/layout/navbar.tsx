@@ -352,7 +352,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
               href="/favorites"
               className={cn(
                 "hidden h-10 w-10 place-items-center rounded-full transition hover:bg-white/[0.08] sm:grid",
-                pathname === "/favorites" ? "text-[#ff5c8a]" : "text-ink-100 hover:text-white",
+                pathname === "/favorites" ? "text-heart" : "text-ink-100 hover:text-white",
               )}
               aria-label="Favorites"
             >
@@ -384,7 +384,8 @@ function NavbarView({ pathname }: { pathname: string | null }) {
             <X className="h-4 w-4" />
           </button>
         </div>
-        <nav className="flex flex-col px-3" aria-label="Mobile">
+        {/* Link text lines up with the logo; the active highlight reaches out past it. */}
+        <nav className="flex flex-col px-2" aria-label="Mobile">
           {[
             ...NAV,
             ...(user ? [{ href: "/messages", label: "Messages" }] : []),

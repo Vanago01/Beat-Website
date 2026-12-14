@@ -12,6 +12,9 @@ import { formatDuration, keyName } from "@/lib/format";
 import { toPlayerBeat, usePlayer } from "@/stores/player";
 import { useLicenseModal } from "@/stores/license-modal";
 import type { BeatCard } from "@/lib/types";
+import { easedFade } from "@/lib/eased-gradient";
+
+const COVER_SHADE = `${easedFade("to top", "#000", 0.45, 0, 50)}, ${easedFade("to bottom", "#000", 0.3, 0, 50)}`;
 
 export function FeaturedBeat({ beat, queue, label = "Featured beat" }: { beat: BeatCard; queue: BeatCard[]; label?: string }) {
   const play = usePlayer((s) => s.play);
@@ -36,7 +39,7 @@ export function FeaturedBeat({ beat, queue, label = "Featured beat" }: { beat: B
           <Link href={`/beats/${beat.slug}`} className="absolute inset-0" aria-label={beat.title}>
             <BeatCover path={beat.cover_path} title={beat.title} seed={beat.id} priority sizes="(max-width: 1024px) 90vw, 460px" className="h-full w-full" />
           </Link>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/30" />
+          <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: COVER_SHADE }} />
           <span className="glass absolute left-4 top-4 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-300">
             <Sparkles className="h-3.5 w-3.5" /> {label}
           </span>

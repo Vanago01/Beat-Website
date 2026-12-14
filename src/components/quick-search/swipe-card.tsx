@@ -9,6 +9,10 @@ import { keyName } from "@/lib/format";
 import { moodLabel } from "@/lib/constants";
 import { reasonText, type QuickItem } from "@/lib/quick-search";
 import { cn } from "@/lib/utils";
+import { easedFade, veil } from "@/lib/eased-gradient";
+
+// Dark under the title at the bottom, easing out to a light veil over the rest of the cover.
+const CARD_SHADE = `${easedFade("to top", "#000", 0.85, 0, 75)}, ${veil("#000", 0.1)}`;
 
 /** How far (px) a card has to be dragged to count as a like or a skip. */
 const COMMIT_DISTANCE = 110;
@@ -122,7 +126,7 @@ export function SwipeCard({
       data-beat={item.id}
     >
       <BeatCover path={item.cover_path} title={item.title} seed={item.id} className="absolute inset-0 h-full w-full" sizes="(max-width: 640px) 92vw, 440px" showTitle={false} priority />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/10" />
+      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: CARD_SHADE }} />
 
       {showMatch && (
         <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md" data-testid="match">

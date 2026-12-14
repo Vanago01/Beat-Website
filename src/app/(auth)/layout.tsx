@@ -2,7 +2,7 @@ import { LogoMark } from "@/components/layout/logo";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="mx-auto grid min-h-[calc(100dvh-68px)] max-w-[1400px] items-stretch gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8">
+    <div className="mx-auto grid min-h-[calc(100svh-68px)] max-w-[1400px] items-stretch gap-8 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8">
       <div className="relative hidden overflow-hidden rounded-[2rem] border border-white/[0.07] bg-ink-900 lg:block">
         <div className="absolute inset-0 animate-glow [background:radial-gradient(60%_50%_at_30%_25%,color-mix(in_oklab,var(--color-accent)_45%,transparent),transparent_70%),radial-gradient(50%_45%_at_80%_85%,color-mix(in_oklab,var(--color-electric)_30%,transparent),transparent_70%)]" />
         <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full opacity-[0.18]" aria-hidden>

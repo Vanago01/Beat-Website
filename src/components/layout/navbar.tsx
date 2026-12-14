@@ -463,7 +463,11 @@ function NavbarView({ pathname }: { pathname: string | null }) {
 }
 
 function NavbarWithPathname() {
-  return <NavbarView pathname={usePathname()} />;
+  const pathname = usePathname();
+  // On Vercel the home page's streamed part is rendered as "/index" on the
+  // server while the browser sees "/": treat them as the same page, or the
+  // "Home" link's active state differs and React re-renders the whole bar.
+  return <NavbarView pathname={pathname === "/index" ? "/" : pathname} />;
 }
 
 /**

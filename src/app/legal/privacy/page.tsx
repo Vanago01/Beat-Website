@@ -24,7 +24,7 @@ export default function PrivacyPage() {
           version, and when. Only the site&apos;s administrators can see this.
         </li>
         <li>
-          Plug-in update checks: when you open one of our plug-ins in your DAW, it asks this website, at most every few hours, which
+          Plug-in update checks: each time you open the window of one of our plug-ins in your DAW, it asks this website which
           version is the newest, so it can tell you about updates. It sends only which plug-in it is: nothing about you, your
           account, your computer or your music, and we don&apos;t record these checks.
         </li>

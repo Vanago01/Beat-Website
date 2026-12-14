@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, Download, Handshake, Heart, ShoppingBag, UserPlus, XCircle, type LucideIcon } from "lucide-react";
+import { CheckCircle2, Download, Handshake, Heart, MessageCircle, Reply, ShoppingBag, UserPlus, XCircle, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { BeatCover } from "@/components/beats/cover";
 import { formatPrice, timeAgo } from "@/lib/format";
@@ -20,6 +20,8 @@ const KIND: Record<string, { icon: LucideIcon; tone: string }> = {
   pack_approved: { icon: CheckCircle2, tone: "bg-success text-white" },
   beat_rejected: { icon: XCircle, tone: "bg-danger text-white" },
   pack_rejected: { icon: XCircle, tone: "bg-danger text-white" },
+  comment: { icon: MessageCircle, tone: "bg-sky-500 text-white" },
+  comment_reply: { icon: Reply, tone: "bg-sky-500 text-white" },
 };
 
 const clockFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -71,6 +73,10 @@ function Sentence({ n }: { n: NotificationItem }) {
       return <>Your beat pack {what} was approved and is now live</>;
     case "pack_rejected":
       return <>Your beat pack {what} wasn&apos;t approved</>;
+    case "comment":
+      return <>{who} commented on your beat {what}</>;
+    case "comment_reply":
+      return <>{who} replied to your comment{what && <> on {what}</>}</>;
     default:
       return <>Something happened on your account</>;
   }
@@ -91,6 +97,9 @@ function detailOf(n: NotificationItem) {
     case "beat_rejected":
     case "pack_rejected":
       return d.reason ? `Reason: ${d.reason}` : null;
+    case "comment":
+    case "comment_reply":
+      return d.excerpt ? `“${d.excerpt.replace(/\s+/g, " ")}”` : null;
     default:
       return null;
   }

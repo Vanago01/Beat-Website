@@ -3,11 +3,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BadgeCheck, Clock, Crown, Eye, Headphones, Heart, Music2, ShoppingBag } from "lucide-react";
-import { getBeatReviews, getPublicBeat, searchBeatsCached } from "@/lib/data/catalog";
+import { getBeatComments, getBeatReviews, getPublicBeat, searchBeatsCached } from "@/lib/data/catalog";
 import { getBeatForViewer } from "@/lib/data/viewer";
 import { BeatCover } from "@/components/beats/cover";
 import { BeatCard } from "@/components/beats/beat-card";
 import { BeatHeroPlayer, BeatLicenses, ReviewsSection, ShareButtons } from "@/components/beats/beat-detail-client";
+import { CommentsSection } from "@/components/beats/comments-section";
 import { Avatar } from "@/components/ui/avatar";
 import { MessageButton } from "@/components/messages/message-button";
 import { CurrencySwitch } from "@/components/layout/currency-switch";
@@ -69,8 +70,10 @@ async function BeatDetail({ params }: { params: PageProps<"/beats/[slug]">["para
   }
 
   const { beat, licenses, producer } = data;
-  const [reviews, more, similar] = await Promise.all([
+  const live = !previewStatus || previewStatus === "published";
+  const [reviews, comments, more, similar] = await Promise.all([
     getBeatReviews(beat.id),
+    live ? getBeatComments(beat.id) : null,
     searchBeatsCached({ p_producer_id: beat.producer_id, p_exclude_id: beat.id, p_sort: "popular", p_limit: 5 }),
     searchBeatsCached({ p_genres: [beat.genre], p_exclude_id: beat.id, p_sort: "trending", p_limit: 10 }),
   ]);
@@ -260,6 +263,12 @@ async function BeatDetail({ params }: { params: PageProps<"/beats/[slug]">["para
               <div className="mt-12">
                 <ReviewsSection beatId={beat.id} initial={reviews} ratingAvg={beat.rating_avg} ratingCount={beat.rating_count} />
               </div>
+
+              {comments && (
+                <div className="mt-12">
+                  <CommentsSection beatId={beat.id} slug={beat.slug} producerId={beat.producer_id} initial={comments.comments} total={comments.total} />
+                </div>
+              )}
             </div>
           </div>
         </div>

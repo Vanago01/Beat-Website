@@ -43,6 +43,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"beat_comments": {
+                  Row: {
+                    "beat_id": string,"body": string,"created_at": string,"id": string,"parent_id": string | null,"reply_to_user_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "beat_id": string,"body": string,"created_at"?: string,"id"?: string,"parent_id"?: string | null,"reply_to_user_id"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "beat_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"parent_id"?: string | null,"reply_to_user_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "beat_comments_beat_id_fkey"
+      columns: ["beat_id"]
+isOneToOne: false
+      referencedRelation: "beat_cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "beat_comments_beat_id_fkey"
+      columns: ["beat_id"]
+isOneToOne: false
+      referencedRelation: "beats"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "beat_comments_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "beat_comments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "beat_comments_reply_to_user_id_fkey"
+      columns: ["reply_to_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "beat_comments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"beat_daily_stats": {
                   Row: {
                     "beat_id": string,"day": string,"plays": number,"sales": number
@@ -489,14 +533,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_id": string | null,"beat_id": string | null,"created_at": string,"data": NonNullable<Json>,"id": string,"order_item_id": string | null,"pack_id": string | null,"read_at": string | null,"type": string,"user_id": string
+                    "actor_id": string | null,"beat_id": string | null,"comment_id": string | null,"created_at": string,"data": NonNullable<Json>,"id": string,"order_item_id": string | null,"pack_id": string | null,"read_at": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"beat_id"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"order_item_id"?: string | null,"pack_id"?: string | null,"read_at"?: string | null,"type": string,"user_id": string
+                    "actor_id"?: string | null,"beat_id"?: string | null,"comment_id"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"order_item_id"?: string | null,"pack_id"?: string | null,"read_at"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "actor_id"?: string | null,"beat_id"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"order_item_id"?: string | null,"pack_id"?: string | null,"read_at"?: string | null,"type"?: string,"user_id"?: string
+                    "actor_id"?: string | null,"beat_id"?: string | null,"comment_id"?: string | null,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: string,"order_item_id"?: string | null,"pack_id"?: string | null,"read_at"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -516,6 +560,12 @@ isOneToOne: false
       columns: ["beat_id"]
 isOneToOne: false
       referencedRelation: "beats"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_comment_id_fkey"
+      columns: ["comment_id"]
+isOneToOne: false
+      referencedRelation: "beat_comments"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notifications_order_item_id_fkey"

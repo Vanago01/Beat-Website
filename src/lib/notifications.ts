@@ -1,4 +1,4 @@
-/** Notifications (database update 20): likes, sales, follows, collaborations and reviews of your beats. */
+/** Notifications (database update 20): likes, sales, follows, collaborations, reviews of your beats, and comments (update 27). */
 
 import type { Currency } from "@/lib/constants";
 
@@ -13,7 +13,9 @@ export type NotificationType =
   | "beat_approved"
   | "beat_rejected"
   | "pack_approved"
-  | "pack_rejected";
+  | "pack_rejected"
+  | "comment"
+  | "comment_reply";
 
 export interface NotificationItem {
   id: string;
@@ -28,6 +30,9 @@ export interface NotificationItem {
     currency?: Currency;
     share_percent?: number;
     reason?: string;
+    /** Comments: which one, and its first 140 characters. */
+    comment_id?: string;
+    excerpt?: string;
   } | null;
   /** Who did it (a deleted account shows as "Someone"). */
   actor: { id: string; username: string; name: string; avatar_path: string | null; is_verified: boolean } | null;
@@ -61,6 +66,9 @@ export function notificationHref(n: NotificationItem): string | null {
       return n.pack ? `/packs/${n.pack.slug}` : null;
     case "pack_rejected":
       return n.pack ? `/dashboard/packs/${n.pack.id}/edit` : "/dashboard/packs";
+    case "comment":
+    case "comment_reply":
+      return n.beat ? `/beats/${n.beat.slug}#${n.data?.comment_id ? `comment-${n.data.comment_id}` : "comments"}` : null;
     default:
       return null;
   }

@@ -6,6 +6,7 @@ import { DEFAULT_GENRES } from "../constants";
 import type { Database } from "../database.types";
 import type { BeatCard, BeatLicense, GenreStat, PlatformSettings, ProducerSummary, Profile, SearchResult } from "../types";
 import type { PackCardRow, PackLicense } from "../packs";
+import { COMMENT_LIMIT, type PublicComment } from "../comments";
 
 export type SearchArgs = Database["public"]["Functions"]["search_beats"]["Args"];
 
@@ -134,6 +135,24 @@ export async function getBeatReviews(beatId: string): Promise<PublicReview[]> {
     .order("created_at", { ascending: false })
     .limit(50);
   return (data ?? []) as unknown as PublicReview[];
+}
+
+/** A beat's comments, newest first, and how many there are in all. */
+export async function getBeatComments(beatId: string): Promise<{ comments: PublicComment[]; total: number }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(`comments:${beatId}`);
+  const { data, count } = await createSupabasePublicClient()
+    .from("beat_comments")
+    .select(
+      "id, parent_id, reply_to_user_id, body, created_at, user_id, author:profiles!beat_comments_user_id_fkey(username, display_name, producer_name, avatar_path, is_verified), reply_to:profiles!beat_comments_reply_to_user_id_fkey(username)",
+      { count: "exact" },
+    )
+    .eq("beat_id", beatId)
+    .order("created_at", { ascending: false })
+    .limit(COMMENT_LIMIT);
+  const comments = (data ?? []) as unknown as PublicComment[];
+  return { comments, total: count ?? comments.length };
 }
 
 export interface PublicProducer {

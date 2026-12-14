@@ -149,6 +149,7 @@
        and the spinning records on the plug-in cards, which only move on hover (.plugin-record). */
     *:not(.marquee-track, .plugin-record, .plugin-record-disc), *::before, *::after {
       animation-duration: 0.001ms !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
     }
@@ -231,6 +232,28 @@
   pointer-events: none;
   opacity: 0.035;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Home hero: a horizon band in the site's colours, brightest just above the spectrum at the
+   bottom and easing out upwards and towards both sides, in place of a round glow. */
+.hero-horizon {
+  background: linear-gradient(180deg,
+    transparent 0%,
+    color-mix(in oklab, var(--color-electric) 3%, transparent) 30%,
+    color-mix(in oklab, var(--color-accent-700) 7%, transparent) 55%,
+    color-mix(in oklab, var(--color-accent) 11%, transparent) 72%,
+    color-mix(in oklab, var(--color-accent-300) 15%, transparent) 84%,
+    color-mix(in oklab, var(--color-accent) 7%, var(--color-ink-950)) 93%,
+    var(--color-ink-950) 100%);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.262) 4.56%, rgb(0 0 0 / 0.459) 8.16%, rgb(0 0 0 / 0.618) 11.28%, rgb(0 0 0 / 0.722) 13.56%, rgb(0 0 0 / 0.806) 15.6%, rgb(0 0 0 / 0.874) 17.52%, rgb(0 0 0 / 0.925) 19.25%, rgb(0 0 0 / 0.958) 20.66%, rgb(0 0 0 / 0.979) 21.84%, rgb(0 0 0 / 0.992) 22.85%, rgb(0 0 0 / 0.998) 23.57%, rgb(0 0 0 / 1) 24%), linear-gradient(270deg, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.262) 4.56%, rgb(0 0 0 / 0.459) 8.16%, rgb(0 0 0 / 0.618) 11.28%, rgb(0 0 0 / 0.722) 13.56%, rgb(0 0 0 / 0.806) 15.6%, rgb(0 0 0 / 0.874) 17.52%, rgb(0 0 0 / 0.925) 19.25%, rgb(0 0 0 / 0.958) 20.66%, rgb(0 0 0 / 0.979) 21.84%, rgb(0 0 0 / 0.992) 22.85%, rgb(0 0 0 / 0.998) 23.57%, rgb(0 0 0 / 1) 24%);
+  mask-composite: intersect;
+}
+/* Film grain over the hero, so its colours have texture instead of a flat digital fade. */
+.hero-grain {
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mask-image: linear-gradient(180deg, transparent 35%, #000 75%);
 }
 
 /* Text that starts with a quote mark: the mark hangs outside, so the letters line up with the text above. */

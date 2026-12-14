@@ -224,7 +224,7 @@ async function BeatDetail({ params }: { params: PageProps<"/beats/[slug]">["para
                   { label: "Length", value: formatDuration(beat.duration_seconds), icon: Clock },
                   { label: "Genre", value: beat.genre_name ?? beat.genre, icon: Music2 },
                 ].map((s) => (
-                  <div key={s.label} className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3.5">
+                  <div key={s.label} className="rounded-2xl bg-white/[0.04] px-4 py-3.5">
                     <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-400">{s.label}</p>
                     <p className="mt-1 text-lg font-semibold tracking-tight">{s.value}</p>
                     {s.sub && <p className="text-[11px] text-ink-400">{s.sub}</p>}
@@ -276,7 +276,7 @@ async function BeatDetail({ params }: { params: PageProps<"/beats/[slug]">["para
 
       {more.items.length > 0 && (
         <section className="mx-auto mt-24 max-w-[1400px] px-4 sm:px-6 lg:px-8">
-          <SectionHeading eyebrow={`More from ${beat.producer_name}`} title="From the same producer" action={<Link href={`/producers/${producer.username}`} className="text-sm text-ink-300 hover:text-white">View profile →</Link>} />
+          <SectionHeading title={`More from ${beat.producer_name}`} action={<Link href={`/producers/${producer.username}`} className="text-sm text-ink-300 hover:text-white">View profile →</Link>} />
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
             {more.items.map((b) => (
               <BeatCard key={b.id} beat={b} queue={more.items} />
@@ -287,7 +287,7 @@ async function BeatDetail({ params }: { params: PageProps<"/beats/[slug]">["para
 
       {similarItems.length > 0 && (
         <section className="mx-auto mt-20 max-w-[1400px] px-4 sm:px-6 lg:px-8">
-          <SectionHeading eyebrow="You might also like" title={`Similar ${beat.genre_name ?? ""} beats`} action={<Link href={`/beats?genre=${beat.genre}`} className="text-sm text-ink-300 hover:text-white">Explore genre →</Link>} />
+          <SectionHeading title={`Similar ${beat.genre_name ?? ""} beats`} action={<Link href={`/beats?genre=${beat.genre}`} className="text-sm text-ink-300 hover:text-white">Explore genre →</Link>} />
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
             {similarItems.map((b) => (
               <BeatCard key={b.id} beat={b} queue={similarItems} />

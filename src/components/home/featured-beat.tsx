@@ -74,7 +74,7 @@ export function FeaturedBeat({ beat, queue, label = "Featured beat" }: { beat: B
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5 font-mono text-[11px] uppercase tracking-wider">
               {[beat.genre_name ?? beat.genre, `${beat.bpm} BPM`, keyName(beat.key_note, beat.key_mode, "long"), formatDuration(beat.duration_seconds)].map((t) => (
-                <span key={t} className="rounded-full border border-white/10 px-2.5 py-1 text-ink-200">
+                <span key={t} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-ink-200">
                   {t}
                 </span>
               ))}

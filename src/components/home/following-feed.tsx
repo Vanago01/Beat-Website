@@ -36,7 +36,6 @@ export function FollowingFeed() {
   return (
     <section className="mx-auto mt-20 max-w-[1400px] px-4 sm:px-6 md:mt-28 lg:px-8">
       <SectionHeading
-        eyebrow="Your feed"
         title="From producers you follow"
         action={
           <Link href="/account/following" className="group inline-flex shrink-0 items-center gap-1.5 text-sm text-ink-300 transition hover:text-white">

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Licensing guide", description: "How 
 
 export default function LicensingPage() {
   return (
-    <LegalPage eyebrow="Licensing" title="How beat licenses work">
+    <LegalPage title="How beat licenses work">
       <p>
         Every beat on the marketplace can be licensed in several tiers. A license gives you permission to record a song over the instrumental and release it within the limits of that tier.
         Producers set their own prices and may adjust the default limits below — the exact terms are always shown before you pay and included in your PDF agreement.

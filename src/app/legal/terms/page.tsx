@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Terms of service" };
 // NOTE FOR THE OWNER: generic starting text — have it reviewed by legal counsel for your jurisdiction before launch.
 export default function TermsPage() {
   return (
-    <LegalPage eyebrow="Legal" title="Terms of service">
+    <LegalPage title="Terms of service">
       <p>These terms govern your use of {env.siteName} (the “Platform”), a marketplace connecting music producers (“Sellers”) with artists and creators (“Buyers”).</p>
       <h2>1. Accounts</h2>
       <p>You must provide accurate information and keep your credentials secure. You are responsible for activity on your account. We may suspend accounts that violate these terms.</p>

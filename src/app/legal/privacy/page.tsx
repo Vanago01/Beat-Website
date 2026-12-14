@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Privacy policy" };
 // NOTE FOR THE OWNER: generic starting text — adapt it (GDPR controller details, retention, etc.) before launch.
 export default function PrivacyPage() {
   return (
-    <LegalPage eyebrow="Legal" title="Privacy policy">
+    <LegalPage title="Privacy policy">
       <p>This policy explains how {env.siteName} processes personal data when you use the Platform.</p>
       <h2>Data we collect</h2>
       <ul>

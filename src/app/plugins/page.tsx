@@ -14,7 +14,6 @@ export default async function PluginsPage() {
   return (
     <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-8 sm:px-6 md:pt-12 lg:px-8">
       <header className="mb-10 flex flex-col gap-3 md:mb-12">
-        <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent-300">Tools for producers</p>
         <h1 className="font-display text-5xl font-extrabold tracking-[-0.045em] md:text-7xl">Plugins</h1>
         <p className="max-w-xl text-ink-300">Effects for your DAW, for Windows and Mac. Open one to see what it does and how to get it.</p>
       </header>

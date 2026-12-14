@@ -68,7 +68,6 @@ export default async function HomePage() {
       {data.trending.length > 0 && (
         <Section className="mt-20 md:mt-28">
           <SectionHeading
-            eyebrow="Hot right now"
             title={
               <span className="inline-flex items-center gap-3">
                 Trending Beats <Flame className="h-7 w-7 text-accent-300" />
@@ -87,7 +86,6 @@ export default async function HomePage() {
       {moreFeatured.length > 0 && (
         <Section className="mt-20 md:mt-28">
           <SectionHeading
-            eyebrow="Curated"
             title={
               <span className="inline-flex items-center gap-3">
                 Staff picks <Sparkles className="h-6 w-6 text-accent-300" />
@@ -105,7 +103,7 @@ export default async function HomePage() {
 
       {data.newReleases.length > 0 && (
         <Section className="mt-20 md:mt-28">
-          <SectionHeading eyebrow="Fresh drops" title="New Releases" action={<ViewAll href="/beats?sort=newest" />} />
+          <SectionHeading title="New Releases" action={<ViewAll href="/beats?sort=newest" />} />
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:gap-x-5 lg:grid-cols-4">
             {data.newReleases.map((b) => (
               <BeatCard key={b.id} beat={b} queue={data.newReleases} />
@@ -120,7 +118,7 @@ export default async function HomePage() {
 
       {packs.length > 0 && (
         <Section className="mt-20 md:mt-28">
-          <SectionHeading eyebrow="Bundles" title="Beat Packs" action={<ViewAll href="/packs" />} />
+          <SectionHeading title="Beat Packs" action={<ViewAll href="/packs" />} />
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 md:gap-x-5 lg:grid-cols-5">
             {packs.map((p) => (
               <PackCard key={p.id} pack={p} />
@@ -134,8 +132,7 @@ export default async function HomePage() {
           <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
             <div className="lg:sticky lg:top-28 lg:self-start">
               <SectionHeading
-                eyebrow="The charts"
-                title={
+                    title={
                   <span className="inline-flex items-center gap-3">
                     Best Selling <TrendingUp className="h-7 w-7 text-accent-300" />
                   </span>
@@ -160,14 +157,14 @@ export default async function HomePage() {
 
       {genres.length > 0 && (
         <Section className="mt-20 md:mt-28">
-          <SectionHeading eyebrow="Explore by sound" title="Popular Genres" action={<ViewAll href="/beats" label="All genres" />} />
+          <SectionHeading title="Popular Genres" action={<ViewAll href="/beats" label="All genres" />} />
           <GenreTiles genres={genres} />
         </Section>
       )}
 
       {data.producers.length > 0 && (
         <Section className="mt-20 md:mt-28">
-          <SectionHeading eyebrow="The talent" title="Featured Producers" action={<ViewAll href="/producers" />} />
+          <SectionHeading title="Featured Producers" action={<ViewAll href="/producers" />} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {data.producers.map((p) => (
               <ProducerCard key={p.id} producer={p} />
@@ -178,7 +175,7 @@ export default async function HomePage() {
 
       {data.recentlyUploaded.length > 0 && (
         <Section className="mt-20 md:mt-28">
-          <SectionHeading eyebrow="Just landed" title="Recently Uploaded" action={<ViewAll href="/beats?sort=newest" />} />
+          <SectionHeading title="Recently Uploaded" action={<ViewAll href="/beats?sort=newest" />} />
           <div className="glass flex flex-col gap-1 rounded-3xl p-2 md:p-3">
             {data.recentlyUploaded.map((b) => (
               <BeatRow key={b.id} beat={b} queue={data.recentlyUploaded} />

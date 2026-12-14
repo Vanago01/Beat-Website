@@ -10,7 +10,7 @@ const variants = {
     "bg-white text-ink-950 hover:bg-ink-100 shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-white)_12%,transparent),0_10px_32px_-12px_color-mix(in_oklab,var(--color-white)_45%,transparent)]",
   accent:
     "bg-accent-gradient text-on-accent hover:brightness-110 shadow-[0_12px_40px_-12px_color-mix(in_oklab,var(--color-accent)_80%,transparent)]",
-  secondary: "glass text-ink-50 hover:bg-white/[0.08] hover:border-white/15",
+  secondary: "bg-white/[0.07] text-ink-50 backdrop-blur-xl hover:bg-white/[0.12]",
   outline: "border border-white/15 text-ink-50 hover:border-white/30 hover:bg-white/[0.04]",
   ghost: "text-ink-200 hover:bg-white/[0.06] hover:text-ink-50",
   danger: "border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20",

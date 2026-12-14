@@ -123,7 +123,7 @@ async function Producer({ params }: { params: PageProps<"/producers/[username]">
                 { label: "Sales", value: stats.sales },
                 { label: "Favorites", value: stats.favorites },
               ].map((s) => (
-                <div key={s.label} className="glass rounded-2xl px-4 py-3.5">
+                <div key={s.label} className="rounded-2xl bg-white/[0.04] px-4 py-3.5">
                   <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-400">{s.label}</p>
                   <p className="mt-1 text-2xl font-semibold tracking-tight">{formatCompact(s.value)}</p>
                 </div>

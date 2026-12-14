@@ -216,7 +216,7 @@ export function FollowStats({ profileId, followers, following }: { profileId: st
           key={s.key}
           type="button"
           onClick={() => setOpen(s.key)}
-          className="glass rounded-2xl px-4 py-3.5 text-left transition hover:bg-white/[0.06]"
+          className="rounded-2xl bg-white/[0.04] px-4 py-3.5 text-left transition hover:bg-white/[0.08]"
           aria-label={`${formatCompact(s.value)} ${s.label.toLowerCase()}: show the list`}
         >
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-400">{s.label}</span>

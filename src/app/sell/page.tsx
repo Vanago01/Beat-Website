@@ -29,8 +29,7 @@ export default async function SellPage() {
       <div className="absolute inset-x-0 top-0 -z-10 h-[700px] opacity-60 [background:radial-gradient(50%_60%_at_70%_10%,color-mix(in_oklab,var(--color-accent)_35%,transparent),transparent_70%)]" aria-hidden />
       <div className="mx-auto grid max-w-[1400px] gap-14 px-4 pb-10 pt-10 sm:px-6 md:pt-16 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent-300">For producers</p>
-          <h1 className="mt-4 font-display text-[clamp(3rem,8vw,6.5rem)] font-extrabold leading-[0.9] tracking-[-0.05em]">
+          <h1 className="font-display text-[clamp(3rem,8vw,6.5rem)] font-extrabold leading-[0.9] tracking-[-0.05em]">
             Sell beats.
             <br />
             <span className="text-accent-gradient">Keep {keep}%.</span>

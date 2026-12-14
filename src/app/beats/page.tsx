@@ -39,7 +39,6 @@ export default function ExplorePage({ searchParams }: PageProps<"/beats">) {
   return (
     <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-8 sm:px-6 md:pt-12 lg:px-8">
       <header className="mb-10 flex flex-col gap-3 md:mb-12">
-        <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent-300">The catalogue</p>
         <h1 className="font-display text-5xl font-extrabold tracking-[-0.045em] md:text-7xl">Explore beats</h1>
         <p className="max-w-xl text-ink-300">
           Dial in the exact tempo, key and vibe. Every filter works together instantly — preview anything with one click.

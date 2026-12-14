@@ -25,7 +25,7 @@ const ROWS: { name: string; kind: string; purpose: string; category: string; dur
 // NOTE FOR THE OWNER: generic starting text — have it reviewed for your jurisdiction before launch.
 export default function CookiesPage() {
   return (
-    <LegalPage eyebrow="Legal" title="Cookie policy">
+    <LegalPage title="Cookie policy">
       <p>
         Cookies and local storage are small pieces of data a website keeps on your device. {env.siteName} uses only what is
         needed to run the marketplace and, if you allow it, to remember your preferences. We don&apos;t use advertising,

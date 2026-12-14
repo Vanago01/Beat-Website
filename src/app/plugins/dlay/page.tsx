@@ -193,8 +193,7 @@ export default async function DlayPage() {
       </section>
 
       <section className="mx-auto mt-20 max-w-[1400px] px-4 sm:px-6 lg:px-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent-300">After the download</p>
-        <h2 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.03em] md:text-5xl">How to install it.</h2>
+        <h2 className="font-display text-3xl font-extrabold tracking-[-0.03em] md:text-5xl">How to install it.</h2>
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-300">
           {plugin.name} is new and is not signed with a paid certificate. Because of that your browser and your system each ask once
           whether you really want it. That is expected for a new program - the steps show what to click.

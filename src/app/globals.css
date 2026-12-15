@@ -440,17 +440,18 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 3px;
-  height: 3px;
-  margin: -1.5px 0 0 -1.5px;
+  /* --spark-r: how far the six dots fly out (15px); --spark-dot: their size (3px). Big buttons set bigger ones. */
+  width: var(--spark-dot, 3px);
+  height: var(--spark-dot, 3px);
+  margin: calc(var(--spark-dot, 3px) / -2) 0 0 calc(var(--spark-dot, 3px) / -2);
   border-radius: 999px;
   box-shadow:
-    0 -15px 0 0 var(--color-heart),
-    13px -7.5px 0 0 var(--color-heart),
-    13px 7.5px 0 0 var(--color-heart),
-    0 15px 0 0 var(--color-heart),
-    -13px 7.5px 0 0 var(--color-heart),
-    -13px -7.5px 0 0 var(--color-heart);
+    0 calc(var(--spark-r, 15px) * -1) 0 0 var(--color-heart),
+    calc(var(--spark-r, 15px) * 0.866) calc(var(--spark-r, 15px) * -0.5) 0 0 var(--color-heart),
+    calc(var(--spark-r, 15px) * 0.866) calc(var(--spark-r, 15px) * 0.5) 0 0 var(--color-heart),
+    0 var(--spark-r, 15px) 0 0 var(--color-heart),
+    calc(var(--spark-r, 15px) * -0.866) calc(var(--spark-r, 15px) * 0.5) 0 0 var(--color-heart),
+    calc(var(--spark-r, 15px) * -0.866) calc(var(--spark-r, 15px) * -0.5) 0 0 var(--color-heart);
   animation: heart-sparks 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) 0.06s both;
 }
 @keyframes heart-pop {
@@ -491,6 +492,16 @@
   0%, 100% { transform: scale(1); }
   40% { transform: scale(1.35); }
   70% { transform: scale(0.92); }
+}
+/* A number that just went up because of you (the beat page's likes): a small bump. */
+.count-bump {
+  display: inline-block;
+  animation: count-bump 0.45s cubic-bezier(0.3, 0, 0.3, 1);
+}
+@keyframes count-bump {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.16); }
+  70% { transform: scale(0.97); }
 }
 
 /* Beat page buttons (add to cart, play, share, rating): a press that lands. The button dips and

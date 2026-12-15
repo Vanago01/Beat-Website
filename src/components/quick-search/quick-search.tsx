@@ -61,6 +61,8 @@ export function QuickSearch({ intro }: { intro?: ReactNode }) {
   const [started, setStarted] = useState(false);
   const [history, setHistory] = useState<Done[]>([]);
   const [likedNow, setLikedNow] = useState<QuickItem[]>([]);
+  /** Goes up on every like (button, swipe or →), so the Like button's heart pops and bursts. */
+  const [likePops, setLikePops] = useState(0);
   const [flying, setFlying] = useState<{ item: QuickItem; direction: SwipeDirection; from: number } | null>(null);
   const [confirmStartOver, setConfirmStartOver] = useState(false);
   const [again, setAgain] = useState(false);
@@ -181,6 +183,7 @@ export function QuickSearch({ intro }: { intro?: ReactNode }) {
     if (!item) return;
     const heard = listened(item);
     if (direction === "like") {
+      setLikePops((n) => n + 1);
       session.current.liked.push(item.id);
       setLikedNow((l) => [...l.filter((b) => b.id !== item.id), item]);
       if (me) void like(me, item.id);
@@ -471,12 +474,18 @@ export function QuickSearch({ intro }: { intro?: ReactNode }) {
                   releaseFocus(e);
                   decide("like");
                 }}
-                className="grid h-16 w-16 place-items-center rounded-full bg-heart text-white shadow-[0_10px_30px_-8px_var(--color-heart)] transition hover:scale-105 active:scale-95"
+                className="relative grid h-16 w-16 place-items-center rounded-full bg-heart text-white shadow-[0_10px_30px_-8px_var(--color-heart)] transition hover:scale-105 active:scale-95"
                 aria-label={`Like ${current.title}`}
                 title="Like (→)"
                 data-testid="quick-like"
               >
-                <Heart className="h-7 w-7 fill-current" />
+                {likePops > 0 && (
+                  <span key={`b${likePops}`} className="pointer-events-none absolute inset-0" aria-hidden>
+                    <span className="heart-ring" />
+                    <span className="heart-sparks [--spark-dot:5px] [--spark-r:44px]" />
+                  </span>
+                )}
+                <Heart key={`i${likePops}`} className={cn("h-7 w-7 fill-current", likePops > 0 && "heart-pop")} />
               </button>
               <Link
                 href={`/beats/${current.slug}`}

@@ -281,6 +281,7 @@ export function ReactionSummary({
   nameOf,
   alignRight,
   onClick,
+  heartPop = 0,
 }: {
   reactions: Record<string, string>;
   me: string;
@@ -288,6 +289,8 @@ export function ReactionSummary({
   nameOf: (userId: string) => string;
   alignRight: boolean;
   onClick?: () => void;
+  /** Goes up when you put a ❤️ on this message: the ❤️ pops with a small burst. */
+  heartPop?: number;
 }) {
   const entries = Object.entries(reactions);
   if (!entries.length) return null;
@@ -307,11 +310,23 @@ export function ReactionSummary({
         alignRight ? "right-2" : "left-2",
       )}
     >
-      {emojis.map((e) => (
-        <span key={e} aria-hidden>
-          {e}
-        </span>
-      ))}
+      {emojis.map((e) =>
+        e === "❤️" && heartPop > 0 ? (
+          <span key={e} className="relative inline-grid place-items-center" aria-hidden>
+            <span key={`b${heartPop}`} className="pointer-events-none absolute -inset-0.5">
+              <span className="heart-ring" />
+              <span className="heart-sparks [--spark-r:13px]" />
+            </span>
+            <span key={`i${heartPop}`} className="heart-pop">
+              {e}
+            </span>
+          </span>
+        ) : (
+          <span key={e} aria-hidden>
+            {e}
+          </span>
+        ),
+      )}
       {entries.length > 1 && (
         <span className="ml-0.5 text-[11px] font-semibold tabular-nums text-ink-200" aria-hidden>
           {entries.length}

@@ -32,6 +32,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useCart } from "@/stores/cart";
+import { useFavorites } from "@/stores/favorites";
 import { useMessages } from "@/stores/messages";
 import { useNotifications } from "@/stores/notifications";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -103,6 +104,30 @@ function CartButton() {
         </span>
       )}
     </button>
+  );
+}
+
+/** The heart in the bar: pops with a small burst when a beat is favorited anywhere on the page. */
+function FavoritesLink({ pathname }: { pathname: string | null }) {
+  const [pop, setPop] = useState(0);
+  useEffect(() => useFavorites.subscribe((s, prev) => s.added > prev.added && setPop((p) => p + 1)), []);
+  return (
+    <Link
+      href="/favorites"
+      className={cn(
+        "relative hidden h-10 w-10 place-items-center rounded-full transition hover:bg-white/[0.08] sm:grid",
+        pathname === "/favorites" ? "text-heart" : "text-ink-100 hover:text-white",
+      )}
+      aria-label="Favorites"
+    >
+      {pop > 0 && (
+        <span key={`b${pop}`} className="pointer-events-none absolute inset-1.5" aria-hidden>
+          <span className="heart-ring" />
+          <span className="heart-sparks" />
+        </span>
+      )}
+      <Heart key={`i${pop}`} className={cn("h-[19px] w-[19px]", pop > 0 && "heart-pop")} />
+    </Link>
   );
 }
 
@@ -375,16 +400,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
             <CurrencySwitch className="mx-1 hidden sm:inline-flex" />
             <MessagesButton pathname={pathname} />
             <NotificationsButton pathname={pathname} />
-            <Link
-              href="/favorites"
-              className={cn(
-                "hidden h-10 w-10 place-items-center rounded-full transition hover:bg-white/[0.08] sm:grid",
-                pathname === "/favorites" ? "text-heart" : "text-ink-100 hover:text-white",
-              )}
-              aria-label="Favorites"
-            >
-              <Heart className="h-[19px] w-[19px]" />
-            </Link>
+            <FavoritesLink pathname={pathname} />
             <CartButton />
             <div className="ml-1">
               <AccountMenu pathname={pathname} invites={invites} />

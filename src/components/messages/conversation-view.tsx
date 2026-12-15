@@ -293,6 +293,8 @@ export function ConversationView({ conversationId }: { conversationId: string })
   const [files, setFiles] = useState<DraftFile[]>([]);
   const [reacting, setReacting] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
+  /** The message you last put a ❤️ on, and a counter, so its ❤️ pops with a burst. */
+  const [heartPop, setHeartPop] = useState<{ id: string | null; n: number }>({ id: null, n: 0 });
   const [viewing, setViewing] = useState<{ file: ChatAttachment; url: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   /** Group chats, pinned messages and beats work (the database has update 20). */
@@ -942,6 +944,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
     setPickerFor(null);
     const before = messagesRef.current.find((m) => m.id === messageId)?.reactions?.[me] ?? null;
     applyReaction({ message_id: messageId, user_id: me, emoji: before === emoji ? null : emoji });
+    if (emoji === "❤️" && before !== emoji) setHeartPop((p) => ({ id: messageId, n: p.n + 1 }));
     const { data, error } = await getSupabaseBrowserClient().rpc("react_to_message", { p_message: messageId, p_emoji: emoji });
     if (error) {
       applyReaction({ message_id: messageId, user_id: me, emoji: before });
@@ -1511,6 +1514,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
                           nameOf={nameOf}
                           alignRight={mine}
                           onClick={rich && !blocked ? () => setReacting(m.id) : undefined}
+                          heartPop={heartPop.id === m.id ? heartPop.n : 0}
                         />
                       )}
                     </div>

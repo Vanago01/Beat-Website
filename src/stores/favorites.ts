@@ -8,6 +8,8 @@ interface FavoritesState {
   ids: Set<string>;
   userId: string | null;
   loaded: boolean;
+  /** Goes up each time a beat is favorited here (so the navbar heart can pop). */
+  added: number;
   /** Loads the signed-in person's favorites; `force` loads them again even if already loaded. */
   load: (userId: string | null, force?: boolean) => Promise<void>;
   toggle: (beatId: string) => Promise<boolean | null>;
@@ -20,6 +22,7 @@ export const useFavorites = create<FavoritesState>((set, get) => ({
   ids: new Set(),
   userId: null,
   loaded: false,
+  added: 0,
   load: async (userId, force = false) => {
     if (!userId) {
       loads += 1;
@@ -42,7 +45,7 @@ export const useFavorites = create<FavoritesState>((set, get) => ({
     const optimistic = new Set(ids);
     if (was) optimistic.delete(beatId);
     else optimistic.add(beatId);
-    set({ ids: optimistic });
+    set(was ? { ids: optimistic } : { ids: optimistic, added: get().added + 1 });
 
     const { error } = was
       ? await supabase.from("favorites").delete().eq("user_id", userId).eq("beat_id", beatId)

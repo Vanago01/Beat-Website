@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/ui/misc";
 import { useAuth } from "@/components/providers/auth-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatCompact, timeAgo } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { useFavorites } from "@/stores/favorites";
 
 interface BeatLike {
   user_id: string;
@@ -170,10 +172,16 @@ export function LikesButton({
  * A beat's like count on its page: for the beat's own producer (or
  * co-producer) a button that shows who liked it, for everyone else a number.
  */
-export function BeatLikesValue({ beat, count, producerIds }: { beat: LikedBeat; count: number; producerIds: string[] }) {
+export function BeatLikesValue({ beat, count: served, producerIds }: { beat: LikedBeat; count: number; producerIds: string[] }) {
   const { user } = useAuth();
-  const text = formatCompact(count);
-  if (!user || count === 0 || !producerIds.includes(user.id)) return <>{text}</>;
+  const count = useLiveLikes(beat.id, served);
+  const pop = useFavoritePop(beat.id);
+  const text = (
+    <span key={pop} className={cn(pop > 0 && "count-bump")}>
+      {formatCompact(count)}
+    </span>
+  );
+  if (!user || count === 0 || !producerIds.includes(user.id)) return text;
   return (
     <LikesButton
       beat={beat}
@@ -183,5 +191,55 @@ export function BeatLikesValue({ beat, count, producerIds }: { beat: LikedBeat; 
     >
       {text}
     </LikesButton>
+  );
+}
+
+/** Whether you have this beat in your favorites (null until your favorites have loaded). */
+function useMyFavorite(beatId: string) {
+  const { user } = useAuth();
+  return useFavorites((s) => (user && s.loaded && s.userId === user.id ? s.ids.has(beatId) : null));
+}
+
+/** The page's like count, moved by one when you favorite or unfavorite the beat here. */
+function useLiveLikes(beatId: string, served: number) {
+  const mine = useMyFavorite(beatId);
+  // How it was when your favorites first loaded: the served count already includes that.
+  const [start, setStart] = useState<boolean | null>(null);
+  if (start === null && mine !== null) setStart(mine);
+  if (start === null || mine === null) return served;
+  return Math.max(0, served + Number(mine) - Number(start));
+}
+
+/** Goes up each time you favorite this beat on the page (not when your favorites load). */
+function useFavoritePop(beatId: string) {
+  const [pop, setPop] = useState(0);
+  useEffect(
+    () =>
+      useFavorites.subscribe((s, prev) => {
+        if (s.added > prev.added && s.ids.has(beatId) && !prev.ids.has(beatId)) setPop((p) => p + 1);
+      }),
+    [beatId],
+  );
+  return pop;
+}
+
+/** The heart next to "Likes" on a beat page: red when you like the beat, and it pops when you do. */
+export function BeatLikesHeart({ beatId }: { beatId: string }) {
+  const mine = useMyFavorite(beatId);
+  const pop = useFavoritePop(beatId);
+  return (
+    <span className="relative inline-grid place-items-center">
+      {pop > 0 && (
+        <span key={`b${pop}`} className="pointer-events-none absolute -inset-1" aria-hidden>
+          <span className="heart-ring" />
+          <span className="heart-sparks [--spark-dot:2px] [--spark-r:11px]" />
+        </span>
+      )}
+      <Heart
+        key={`i${pop}`}
+        className={cn("h-3 w-3", mine && "fill-current text-heart", pop > 0 && "heart-pop")}
+        aria-hidden
+      />
+    </span>
   );
 }

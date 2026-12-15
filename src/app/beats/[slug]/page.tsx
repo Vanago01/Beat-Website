@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { BadgeCheck, Clock, Crown, Eye, Headphones, Heart, Music2, ShoppingBag } from "lucide-react";
+import { BadgeCheck, Clock, Crown, Eye, Headphones, Music2, ShoppingBag } from "lucide-react";
 import { getBeatComments, getBeatReviews, getPublicBeat, searchBeatsCached } from "@/lib/data/catalog";
 import { getBeatForViewer } from "@/lib/data/viewer";
 import { BeatCover } from "@/components/beats/cover";
@@ -13,7 +13,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { MessageButton } from "@/components/messages/message-button";
 import { CurrencySwitch } from "@/components/layout/currency-switch";
 import { Badge, SectionHeading, Skeleton } from "@/components/ui/misc";
-import { BeatLikesValue } from "@/components/studio/beat-likes";
+import { BeatLikesHeart, BeatLikesValue } from "@/components/studio/beat-likes";
 import { coverUrl } from "@/lib/storage";
 import { env } from "@/lib/env";
 import { formatCompact, formatDuration, keyName } from "@/lib/format";
@@ -140,9 +140,9 @@ async function BeatDetail({ params }: { params: PageProps<"/beats/[slug]">["para
               </div>
               <dl className="mt-5 grid grid-cols-3 gap-3">
                 {[
-                  { icon: Headphones, label: "Plays", value: formatCompact(beat.plays_count) },
+                  { icon: <Headphones className="h-3 w-3" />, label: "Plays", value: formatCompact(beat.plays_count) },
                   {
-                    icon: Heart,
+                    icon: <BeatLikesHeart beatId={beat.id} />,
                     label: "Likes",
                     value: (
                       <BeatLikesValue
@@ -152,11 +152,11 @@ async function BeatDetail({ params }: { params: PageProps<"/beats/[slug]">["para
                       />
                     ),
                   },
-                  { icon: ShoppingBag, label: "Sales", value: formatCompact(beat.sales_count) },
+                  { icon: <ShoppingBag className="h-3 w-3" />, label: "Sales", value: formatCompact(beat.sales_count) },
                 ].map((s) => (
                   <div key={s.label} className="glass rounded-2xl px-4 py-3">
                     <dt className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-400">
-                      <s.icon className="h-3 w-3" /> {s.label}
+                      {s.icon} {s.label}
                     </dt>
                     <dd className="mt-1 text-xl font-semibold tracking-tight">{s.value}</dd>
                   </div>

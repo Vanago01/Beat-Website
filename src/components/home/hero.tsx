@@ -128,7 +128,7 @@ export function Hero({
           )}
         </div>
 
-        <div className="relative mx-auto w-full min-w-0 max-w-[460px] animate-fade-up [animation-delay:560ms] lg:mr-0">
+        <div className="relative mx-auto w-full min-w-0 max-w-[560px] animate-fade-up [animation-delay:560ms] lg:mr-0">
           {featured.length > 0 ? (
             <FeaturedCarousel beats={featured} queue={queue} label={label} />
           ) : (

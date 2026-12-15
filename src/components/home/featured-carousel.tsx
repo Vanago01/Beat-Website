@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { coverUrl } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -8,72 +8,223 @@ import type { BeatCard } from "@/lib/types";
 import { FeaturedBeat } from "./featured-beat";
 import { HeroTilt } from "./hero-motion";
 
-// The row is drawn in a frame larger than the cards (room for their shadows), and that frame
-// fades out towards its edges, so a shadow is never cut off in a straight line.
-const FRAME_FADE = [
-  "linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent)",
-  "linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 64px), transparent)",
-].join(", ");
-
 const FALLBACK_GLOW =
   "radial-gradient(circle at 30% 30%, color-mix(in oklab, var(--color-accent) 70%, transparent), transparent 60%), radial-gradient(circle at 70% 70%, color-mix(in oklab, var(--color-electric) 50%, transparent), transparent 60%)";
 
+/** Where a card sits on the ring: sideways shift (in card widths), size, turn, darkening, opacity. */
+type Pose = { x: number; s: number; ry: number; dim: number; a: number };
+
+// The card in front, then one and two places to either side. Further round, the cards are at
+// the back of the ring: hidden, straight behind the front card.
+const POSES: Pose[] = [
+  { x: 0, s: 1, ry: 0, dim: 0, a: 1 },
+  { x: 0.2, s: 0.84, ry: 14, dim: 0.5, a: 1 },
+  { x: 0.36, s: 0.7, ry: 24, dim: 0.72, a: 1 },
+];
+const BACK: Pose = { x: 0, s: 0.56, ry: 0, dim: 0.9, a: 0 };
+
+/** How far card `i` is from the front, going round a ring of `m` cards: -m/2 up to m/2. */
+function around(i: number, rotation: number, m: number) {
+  const d = (((i - rotation) % m) + m) % m;
+  return d >= m / 2 ? d - m : d;
+}
+
+/** The pose `o` places from the front (fractions while turning) on a ring of `m` cards. */
+function pose(o: number, m: number): Pose {
+  const d = Math.abs(o);
+  const back = Math.min(m / 2, 3);
+  const stops: [number, Pose][] = POSES.map((p, i): [number, Pose] => [i, p]).filter(([i]) => i < back);
+  stops.push([back, BACK]);
+  let p = BACK;
+  for (let k = 1; k < stops.length; k++) {
+    const [d0, p0] = stops[k - 1];
+    const [d1, p1] = stops[k];
+    if (d <= d1) {
+      const t = (d - d0) / (d1 - d0);
+      const mix = (a: number, b: number) => a + (b - a) * t;
+      p = { x: mix(p0.x, p1.x), s: mix(p0.s, p1.s), ry: mix(p0.ry, p1.ry), dim: mix(p0.dim, p1.dim), a: mix(p0.a, p1.a) };
+      break;
+    }
+  }
+  const side = Math.sign(o);
+  return { ...p, x: p.x * side, ry: p.ry * side };
+}
+
+function cardStyle(p: Pose, o: number) {
+  return {
+    transform: `translateX(${(p.x * 100).toFixed(2)}%) rotateY(${p.ry.toFixed(2)}deg) scale(${p.s.toFixed(4)})`,
+    zIndex: Math.round(50 - Math.abs(o) * 10),
+    opacity: p.a.toFixed(3),
+  };
+}
+
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
 /**
- * The hero's featured beats as cards side by side, one in view at a time: swipe or scroll
- * sideways (touch, trackpad, Shift + wheel), use the arrows or the dots under them, or the
- * arrow keys once the row has focus. The glow behind follows the card in view.
+ * The hero's featured beats on a ring: one card in front, the next ones smaller and darker
+ * behind it on either side, going round without an end. Move with the arrows beside the card,
+ * a swipe (touch) or sideways scroll (trackpad), a click on a card behind, the dots, or the
+ * arrow keys once the ring has focus. The glow behind follows the card in front.
  */
 export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; queue: BeatCard[]; label: string }) {
-  const track = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-  const many = beats.length > 1;
+  const n = beats.length;
+  const many = n > 1;
+  // Two beats alone make no ring: they are drawn twice, so there is a card on each side.
+  const ring = useMemo(() => (n === 2 ? [...beats, ...beats] : beats), [beats, n]);
+  const m = ring.length;
 
-  // Which card is in view: the one nearest the start of the row.
+  const stage = useRef<HTMLDivElement>(null);
+  const cards = useRef<(HTMLDivElement | null)[]>([]);
+  const shades = useRef<(HTMLDivElement | null)[]>([]);
+  // The ring's turn: whole numbers when at rest, fractions while turning. It is not bound to
+  // 0..m-1, so going round and round keeps counting.
+  const rotation = useRef(0);
+  const target = useRef(0);
+  const raf = useRef(0);
+  // Where React draws the cards; while turning they are moved directly, frame by frame.
+  const [settled, setSettled] = useState(0);
+  const [front, setFront] = useState(0);
+  const frontRef = useRef(0);
+
+  const draw = useCallback(
+    (r: number) => {
+      rotation.current = r;
+      for (let i = 0; i < m; i++) {
+        const o = around(i, r, m);
+        const p = pose(o, m);
+        const el = cards.current[i];
+        if (el) Object.assign(el.style, cardStyle(p, o));
+        const shade = shades.current[i];
+        if (shade) shade.style.opacity = p.dim.toFixed(3);
+      }
+      const f = ((Math.round(r) % m) + m) % m;
+      if (f !== frontRef.current) {
+        frontRef.current = f;
+        setFront(f);
+      }
+    },
+    [m],
+  );
+
+  const turnTo = useCallback(
+    (to: number) => {
+      cancelAnimationFrame(raf.current);
+      target.current = to;
+      const from = rotation.current;
+      if (from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        draw(to);
+        setSettled(to);
+        return;
+      }
+      const duration = Math.min(1100, 560 + 140 * Math.abs(to - from));
+      const start = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / duration);
+        draw(from + (to - from) * easeOut(t));
+        if (t < 1) raf.current = requestAnimationFrame(step);
+        else setSettled(to);
+      };
+      raf.current = requestAnimationFrame(step);
+    },
+    [draw],
+  );
+
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+
+  /** Turn by a number of places (negative: back), on from wherever the ring is heading. */
+  const go = useCallback((by: number) => turnTo(target.current + by), [turnTo]);
+  /** Bring card `i` of the ring to the front, the short way round. */
+  const bring = useCallback((i: number) => turnTo(target.current + around(i, target.current, m)), [turnTo, m]);
+  /** Bring beat `b` to the front: the nearer of its cards when it is drawn twice. */
+  const show = (b: number) => {
+    let best = b;
+    for (let i = b; i < m; i += n) if (Math.abs(around(i, target.current, m)) < Math.abs(around(best, target.current, m))) best = i;
+    bring(best);
+  };
+
+  // Sideways scrolling on a trackpad turns the ring a place per gesture.
   useEffect(() => {
-    const el = track.current;
+    const el = stage.current;
     if (!el || !many) return;
-    let raf = 0;
-    const update = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const slide = el.firstElementChild as HTMLElement | null;
-        if (!slide) return;
-        const step = slide.offsetWidth + parseFloat(getComputedStyle(el).columnGap || "0");
-        setActive(Math.max(0, Math.min(beats.length - 1, Math.round(el.scrollLeft / step))));
-      });
+    let sum = 0;
+    let quietUntil = 0;
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now < quietUntil) {
+        // The rest of the same gesture (and its momentum) does not turn it again.
+        quietUntil = now + 160;
+        return;
+      }
+      sum += e.deltaX;
+      if (Math.abs(sum) > 40) {
+        go(Math.sign(sum));
+        sum = 0;
+        quietUntil = now + 160;
+      }
     };
-    el.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      cancelAnimationFrame(raf);
-      el.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [beats.length, many]);
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [go, many]);
 
-  const go = useCallback((index: number) => {
-    const el = track.current;
-    const slide = el?.firstElementChild as HTMLElement | null;
-    if (!el || !slide) return;
-    const step = slide.offsetWidth + parseFloat(getComputedStyle(el).columnGap || "0");
-    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ left: index * step, behavior: smooth ? "smooth" : "auto" });
-  }, []);
+  // A swipe on a touch screen: the ring follows the finger, then settles on the nearest card,
+  // or on the next one for a quick flick.
+  const swipe = useRef<{ id: number; x: number; y: number; from: number; t: number; width: number; moving: boolean } | null>(null);
+  const swiped = useRef(false);
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!many || e.pointerType === "mouse" || (e.target as Element).closest('[role="slider"]')) return;
+    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: target.current, t: performance.now(), width: e.currentTarget.offsetWidth, moving: false };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const s = swipe.current;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+    if (!s.moving) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - s.y)) return;
+      s.moving = true;
+      cancelAnimationFrame(raf.current);
+      s.from = rotation.current;
+      s.x = e.clientX;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
+    draw(s.from - dx / (s.width * 0.6));
+  };
+  const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    const s = swipe.current;
+    if (!s || s.id !== e.pointerId) return;
+    swipe.current = null;
+    if (!s.moving) return;
+    swiped.current = true;
+    setTimeout(() => (swiped.current = false), 0);
+    const moved = rotation.current - s.from;
+    const quick = Math.abs(e.clientX - s.x) > 30 && performance.now() - s.t < 300;
+    turnTo(Math.abs(moved) < 0.5 && quick ? Math.round(s.from) + Math.sign(moved) : Math.round(rotation.current));
+  };
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget) return;
-    if (e.key === "ArrowRight" && active < beats.length - 1) {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
-      go(active + 1);
-    } else if (e.key === "ArrowLeft" && active > 0) {
-      e.preventDefault();
-      go(active - 1);
+      go(e.key === "ArrowRight" ? 1 : -1);
     }
   };
 
+  const frontBeat = front % n;
+
+  if (!many) {
+    return (
+      <HeroTilt>
+        <FeaturedBeat beat={beats[0]} queue={queue} label={label} />
+      </HeroTilt>
+    );
+  }
+
   return (
     <section aria-roledescription="carousel" aria-label="Featured beats" className="relative">
-      {/* The glow from the artwork of the card in view; it fades over to the next one. */}
+      {/* The glow from the artwork of the card in front; it fades over to the next one. */}
       <div className="absolute -inset-10 -z-10" aria-hidden>
         {beats.map((b, i) => {
           const art = coverUrl(b.cover_path);
@@ -82,7 +233,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
               key={b.id}
               className={cn(
                 "absolute inset-0 rounded-full blur-3xl transition-opacity duration-700",
-                i === active ? "animate-glow opacity-70" : "opacity-0",
+                i === frontBeat ? "animate-glow opacity-70" : "opacity-0",
               )}
               style={{ background: art ? `url(${art}) center/cover` : FALLBACK_GLOW }}
             />
@@ -91,77 +242,112 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
       </div>
 
       <HeroTilt>
-        {/* The gap between cards is twice the frame's side margin: only one card is in view. */}
+        {/* As wide as the card in front; the cards behind reach out past its sides. */}
         <div
-          ref={track}
-          tabIndex={many ? 0 : -1}
+          ref={stage}
+          tabIndex={0}
           onKeyDown={onKey}
-          aria-label={many ? "Featured beats: use the arrow keys to move between them" : undefined}
-          className="group/track no-scrollbar -mx-10 -mb-16 -mt-8 flex snap-x snap-mandatory gap-20 overflow-x-auto overscroll-x-contain scroll-px-10 px-10 pb-16 pt-8 outline-none"
-          style={{ maskImage: FRAME_FADE, WebkitMaskImage: FRAME_FADE, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          onClickCapture={(e) => {
+            if (swiped.current) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+          onDragStart={(e) => e.preventDefault()}
+          aria-label="Featured beats: use the arrow keys to turn"
+          className="group/ring relative mx-auto grid w-[min(400px,calc(100%_-_64px))] touch-pan-y items-center outline-none [perspective:1400px] lg:w-[min(400px,calc(100%_-_96px))]"
         >
-          {beats.map((b, i) => (
-            <div
-              key={b.id}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${i + 1} of ${beats.length}: ${b.title}`}
-              aria-hidden={many && i !== active ? true : undefined}
-              inert={many && i !== active ? true : undefined}
-              className={cn(
-                "w-full shrink-0 snap-start snap-always rounded-[2rem]",
-                // Keyboard focus on the row shows on the card in view (the frame's edges are faded out).
-                i === active && "group-focus-visible/track:ring-2 group-focus-visible/track:ring-accent/60",
-              )}
-            >
-              <FeaturedBeat beat={b} queue={queue} label={label} glow={false} priority={i === 0} eager={i <= active + 1} />
-            </div>
-          ))}
-        </div>
-      </HeroTilt>
-
-      {many && (
-        // Above the row's faded frame, which reaches down behind it.
-        <div className="relative z-10 mt-4 flex items-center justify-center gap-4">
-          <button
-            type="button"
-            onClick={() => go(active - 1)}
-            disabled={active === 0}
-            aria-label="Previous featured beat"
-            className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] text-ink-100 transition hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-30"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <div className="flex items-center gap-2">
-            {beats.map((b, i) => (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => go(i)}
-                aria-label={`Show ${b.title}`}
-                aria-current={i === active ? "true" : undefined}
-                className="grid h-6 place-items-center px-0.5"
+          {ring.map((b, i) => {
+            const o = around(i, settled, m);
+            const p = pose(o, m);
+            const isFront = i === front;
+            return (
+              <div
+                key={`${b.id}-${i}`}
+                ref={(el) => {
+                  cards.current[i] = el;
+                }}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${(i % n) + 1} of ${n}: ${b.title}`}
+                aria-hidden={isFront ? undefined : true}
+                className={cn(
+                  // Solid underneath the see-through glass, so the cards behind never show through it.
+                  "relative rounded-[2rem] bg-ink-850 [grid-area:1/1] will-change-transform",
+                  // Keyboard focus on the ring shows on the card in front.
+                  isFront && "group-focus-visible/ring:ring-2 group-focus-visible/ring:ring-accent/60",
+                )}
+                style={cardStyle(p, o)}
               >
-                <span
-                  className={cn(
-                    "block h-1.5 rounded-full transition-all duration-300",
-                    i === active ? "w-5 bg-white" : "w-1.5 bg-white/30 hover:bg-white/60",
-                  )}
+                <div inert={isFront ? undefined : true}>
+                  <FeaturedBeat
+                    beat={b}
+                    queue={queue}
+                    label={label}
+                    glow={false}
+                    priority={i === 0}
+                    eager={Math.abs(around(i, front, m)) <= 2}
+                  />
+                </div>
+                {/* Darkens the cards behind; a click on one brings it to the front. */}
+                <div
+                  ref={(el) => {
+                    shades.current[i] = el;
+                  }}
+                  onClick={isFront ? undefined : () => bring(i)}
+                  className={cn("absolute inset-0 rounded-[2rem] bg-black", isFront ? "pointer-events-none" : "cursor-pointer")}
+                  style={{ opacity: p.dim.toFixed(3) }}
                 />
+              </div>
+            );
+          })}
+
+          {/* The arrows sit on the card's sides, level with the middle of the cover. */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-[60] aspect-square">
+            {[
+              { by: -1, name: "Previous featured beat", Icon: ChevronLeft, place: "left-0 -translate-x-1/2" },
+              { by: 1, name: "Next featured beat", Icon: ChevronRight, place: "right-0 translate-x-1/2" },
+            ].map(({ by, name, Icon, place }) => (
+              <button
+                key={by}
+                type="button"
+                onClick={() => go(by)}
+                aria-label={name}
+                className={cn(
+                  "pointer-events-auto absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-ink-950/75 text-white shadow-[0_8px_24px_-8px_#000] ring-1 ring-white/10 backdrop-blur-md transition hover:bg-ink-900 active:scale-95",
+                  place,
+                )}
+              >
+                <Icon className="h-5 w-5" />
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => go(active + 1)}
-            disabled={active === beats.length - 1}
-            aria-label="Next featured beat"
-            className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] text-ink-100 transition hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-30"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
         </div>
-      )}
+      </HeroTilt>
+
+      <div className="relative z-10 mt-6 flex items-center justify-center gap-2">
+        {beats.map((b, i) => (
+          <button
+            key={b.id}
+            type="button"
+            onClick={() => show(i)}
+            aria-label={`Show ${b.title}`}
+            aria-current={i === frontBeat ? "true" : undefined}
+            className="grid h-6 place-items-center px-0.5"
+          >
+            <span
+              className={cn(
+                "block h-1.5 rounded-full transition-all duration-300",
+                i === frontBeat ? "w-5 bg-white" : "w-1.5 bg-white/30 hover:bg-white/60",
+              )}
+            />
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

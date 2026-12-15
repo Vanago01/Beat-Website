@@ -2,8 +2,8 @@ import Link from "next/link";
 import Form from "next/form";
 import { ArrowRight, Search, Shuffle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { FeaturedBeat } from "./featured-beat";
-import { CountUp, HeroTilt } from "./hero-motion";
+import { FeaturedCarousel } from "./featured-carousel";
+import { CountUp } from "./hero-motion";
 import type { BeatCard } from "@/lib/types";
 
 const QUICK = [
@@ -49,10 +49,13 @@ function HeroBackdrop() {
 export function Hero({
   featured,
   queue,
+  label,
   stats,
 }: {
-  featured: BeatCard | null;
+  /** The beats shown as cards in the hero, one at a time (empty: a placeholder). */
+  featured: BeatCard[];
   queue: BeatCard[];
+  label: string;
   stats: { beats: number; producers: number; plays: number };
 }) {
   return (
@@ -125,11 +128,9 @@ export function Hero({
           )}
         </div>
 
-        <div className="relative mx-auto w-full max-w-[460px] animate-fade-up [animation-delay:560ms] lg:mr-0">
-          {featured ? (
-            <HeroTilt>
-              <FeaturedBeat beat={featured} queue={queue} label={featured.is_featured ? "Featured beat" : "Trending now"} />
-            </HeroTilt>
+        <div className="relative mx-auto w-full min-w-0 max-w-[460px] animate-fade-up [animation-delay:560ms] lg:mr-0">
+          {featured.length > 0 ? (
+            <FeaturedCarousel beats={featured} queue={queue} label={label} />
           ) : (
             <div className="glass-strong relative grid aspect-[4/5] place-items-center overflow-hidden rounded-[2rem] p-10 text-center">
               <div className="absolute inset-0 opacity-40 [background:radial-gradient(circle_at_50%_35%,color-mix(in_oklab,var(--color-accent)_55%,transparent),transparent_60%)]" />

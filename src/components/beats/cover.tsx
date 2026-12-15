@@ -9,6 +9,7 @@ export function BeatCover({
   seed,
   sizes = "(max-width: 768px) 50vw, 280px",
   priority,
+  loading,
   className,
   showTitle = true,
 }: {
@@ -17,6 +18,8 @@ export function BeatCover({
   seed?: string;
   sizes?: string;
   priority?: boolean;
+  /** "eager" loads the picture even while it is out of view (a carousel's next card). */
+  loading?: "eager" | "lazy";
   className?: string;
   showTitle?: boolean;
 }) {
@@ -30,6 +33,7 @@ export function BeatCover({
           fill
           sizes={sizes}
           priority={priority}
+          loading={priority ? undefined : loading}
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
         />
       </div>

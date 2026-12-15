@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Flame, Sparkles, TrendingUp, Upload } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Flame, TrendingUp, Upload } from "lucide-react";
 import { getHomeData, getPlatformSettings, getPublishedPacks } from "@/lib/data/catalog";
 import { PackCard } from "@/components/packs/pack-card";
 import { Hero } from "@/components/home/hero";
@@ -29,9 +29,9 @@ function Section({ children, className = "" }: { children: React.ReactNode; clas
 
 export default async function HomePage() {
   const [data, settings, packs] = await Promise.all([getHomeData(), getPlatformSettings(), getPublishedPacks(5)]);
-  const hero = data.featured[0] ?? data.trending[0] ?? data.newReleases[0] ?? null;
-  const heroQueue = data.featured.length ? data.featured : data.trending;
-  const moreFeatured = data.featured.slice(1);
+  // The hero's cards: every featured beat, or while none is featured the trending ones (or the newest).
+  const heroBeats = data.featured.length ? data.featured : (data.trending.length ? data.trending : data.newReleases).slice(0, 6);
+  const heroLabel = data.featured.length ? "Featured beat" : data.trending.length ? "Trending now" : "New release";
   const hasBeats = data.stats.beats > 0;
   // Only genres that have beats, the biggest first.
   const genres = data.genres.filter((g) => g.beats_count > 0).sort((a, b) => b.beats_count - a.beats_count);
@@ -40,7 +40,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero featured={hero} queue={heroQueue} stats={data.stats} />
+      <Hero featured={heroBeats} queue={heroBeats} label={heroLabel} stats={data.stats} />
       <GenreMarquee genres={data.genres.map((g) => ({ slug: g.slug, name: g.name }))} />
       <FollowingFeed />
 
@@ -80,24 +80,6 @@ export default async function HomePage() {
               <BeatCard key={b.id} beat={b} queue={data.trending} priority={i < 2} />
             ))}
           </Carousel>
-        </Section>
-      )}
-
-      {moreFeatured.length > 0 && (
-        <Section className="mt-20 md:mt-28">
-          <SectionHeading
-            title={
-              <span className="inline-flex items-center gap-3">
-                Staff picks <Sparkles className="h-6 w-6 text-accent-300" />
-              </span>
-            }
-            action={<ViewAll href="/beats?featured=1" />}
-          />
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-5 lg:grid-cols-5">
-            {moreFeatured.map((b) => (
-              <BeatCard key={b.id} beat={b} queue={moreFeatured} />
-            ))}
-          </div>
         </Section>
       )}
 

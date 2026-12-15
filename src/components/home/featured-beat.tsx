@@ -16,7 +16,24 @@ import { easedFade } from "@/lib/eased-gradient";
 
 const COVER_SHADE = `${easedFade("to top", "#000", 0.45, 0, 50)}, ${easedFade("to bottom", "#000", 0.3, 0, 50)}`;
 
-export function FeaturedBeat({ beat, queue, label = "Featured beat" }: { beat: BeatCard; queue: BeatCard[]; label?: string }) {
+export function FeaturedBeat({
+  beat,
+  queue,
+  label = "Featured beat",
+  glow = true,
+  priority = true,
+  eager = false,
+}: {
+  beat: BeatCard;
+  queue: BeatCard[];
+  label?: string;
+  /** The glow from the artwork behind the card (off when the carousel draws one for all its cards). */
+  glow?: boolean;
+  /** Load the cover first (only for the card in view when the page opens). */
+  priority?: boolean;
+  /** Load the cover now even though the card is not in view yet (the carousel's next card). */
+  eager?: boolean;
+}) {
   const play = usePlayer((s) => s.play);
   const openLicenses = useLicenseModal((s) => s.openFor);
   const pb = toPlayerBeat(beat);
@@ -25,19 +42,21 @@ export function FeaturedBeat({ beat, queue, label = "Featured beat" }: { beat: B
   return (
     <div className="relative">
       {/* glow from the artwork */}
-      <div
-        className="absolute -inset-10 -z-10 animate-glow rounded-full opacity-70 blur-3xl"
-        style={{
-          background: art
-            ? `url(${art}) center/cover`
-            : "radial-gradient(circle at 30% 30%, color-mix(in oklab, var(--color-accent) 70%, transparent), transparent 60%), radial-gradient(circle at 70% 70%, color-mix(in oklab, var(--color-electric) 50%, transparent), transparent 60%)",
-        }}
-        aria-hidden
-      />
+      {glow && (
+        <div
+          className="absolute -inset-10 -z-10 animate-glow rounded-full opacity-70 blur-3xl"
+          style={{
+            background: art
+              ? `url(${art}) center/cover`
+              : "radial-gradient(circle at 30% 30%, color-mix(in oklab, var(--color-accent) 70%, transparent), transparent 60%), radial-gradient(circle at 70% 70%, color-mix(in oklab, var(--color-electric) 50%, transparent), transparent 60%)",
+          }}
+          aria-hidden
+        />
+      )}
       <div className="glass-strong relative overflow-hidden rounded-[2rem] p-4 shadow-[0_40px_120px_-40px_color-mix(in_oklab,var(--color-shadow)_90%,transparent)] sm:p-5">
         <div className="group relative aspect-square overflow-hidden rounded-[1.5rem]">
           <Link href={`/beats/${beat.slug}`} className="absolute inset-0" aria-label={beat.title}>
-            <BeatCover path={beat.cover_path} title={beat.title} seed={beat.id} priority sizes="(max-width: 1024px) 90vw, 460px" className="h-full w-full" />
+            <BeatCover path={beat.cover_path} title={beat.title} seed={beat.id} priority={priority} loading={eager ? "eager" : undefined} sizes="(max-width: 1024px) 90vw, 460px" className="h-full w-full" />
           </Link>
           <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: COVER_SHADE }} />
           <span className="glass absolute left-4 top-4 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-300">

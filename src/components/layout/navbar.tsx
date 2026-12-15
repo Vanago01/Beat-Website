@@ -67,9 +67,22 @@ function isActive(pathname: string | null, href: string, also: readonly string[]
   return [href, ...also].some((h) => (h === "/" ? pathname === "/" : pathname === h || pathname.startsWith(`${h}/`)));
 }
 
+const newestAdd = (items: { addedAt: number }[]) => items.reduce((m, i) => Math.max(m, i.addedAt ?? 0), 0);
+
 function CartButton() {
   const count = useCart((s) => s.items.length);
   const setOpen = useCart((s) => s.setOpen);
+  // Something just went into the cart (not a cart restored from an earlier visit): the bag hops
+  // and the count pops, so the eye goes to where it went.
+  const [hop, setHop] = useState(0);
+  useEffect(
+    () =>
+      useCart.subscribe((s, prev) => {
+        const added = newestAdd(s.items);
+        if (added > newestAdd(prev.items) && Date.now() - added < 2000) setHop((h) => h + 1);
+      }),
+    [],
+  );
   return (
     <button
       type="button"
@@ -77,9 +90,15 @@ function CartButton() {
       className="relative grid h-10 w-10 place-items-center rounded-full text-ink-100 transition hover:bg-white/[0.08] hover:text-white max-[379px]:w-9"
       aria-label={`Shopping cart, ${count} items`}
     >
-      <ShoppingBag className="h-[19px] w-[19px]" />
+      <ShoppingBag key={hop} className={cn("h-[19px] w-[19px]", hop > 0 && "cart-hop")} />
       {count > 0 && (
-        <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent ring-2 ring-ink-950">
+        <span
+          key={`n${hop}`}
+          className={cn(
+            "absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent ring-2 ring-ink-950",
+            hop > 0 && "cart-count-pop",
+          )}
+        >
           {count}
         </span>
       )}
@@ -270,7 +289,15 @@ function NavbarView({ pathname }: { pathname: string | null }) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen(true);
+        return;
       }
+      // "/" opens search too, as on YouTube and GitHub, unless the person is typing somewhere.
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      setSearchOpen(true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -335,7 +362,7 @@ function NavbarView({ pathname }: { pathname: string | null }) {
             >
               <Search className="h-4 w-4" />
               <span className="pr-6">Search</span>
-              <kbd className="rounded-md border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-ink-400">⌘K</kbd>
+              <kbd className="rounded-md border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-ink-400" title="Press / or Ctrl+K (⌘K on a Mac)">/</kbd>
             </button>
             <button
               type="button"

@@ -120,7 +120,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
             aria-label="Search"
           />
           {loading && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/15 border-t-white" />}
-          <button type="button" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-300 hover:bg-white/10" aria-label="Close search">
+          <button type="button" onClick={onClose} className="hit-area relative grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-300 [--hit:40px] hover:bg-white/10" aria-label="Close search">
             <X className="h-4 w-4" />
           </button>
         </form>

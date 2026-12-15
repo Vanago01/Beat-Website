@@ -105,7 +105,7 @@ export function NewGroupButton({ me }: { me: string }) {
                   <button
                     type="button"
                     onClick={() => setPhoto(null)}
-                    className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-ink-800 text-ink-200 ring-2 ring-ink-900 hover:text-white"
+                    className="hit-area absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-ink-800 text-ink-200 ring-2 ring-ink-900 [--hit:36px] hover:text-white"
                     aria-label="Remove the picture"
                   >
                     <X className="h-3 w-3" />

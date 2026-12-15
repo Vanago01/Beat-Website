@@ -110,7 +110,7 @@ export function CartDrawer() {
                   <span className="text-sm font-semibold tabular-nums">
                     {formatPrice(itemPrice(i, currency), currency)}
                   </span>
-                  <button onClick={() => remove(i.beatId)} className="grid h-7 w-7 place-items-center rounded-full text-ink-400 hover:bg-danger/10 hover:text-danger" aria-label={`Remove ${i.title}`}>
+                  <button onClick={() => remove(i.beatId)} className="hit-area relative grid h-7 w-7 place-items-center rounded-full text-ink-400 hover:bg-danger/10 hover:text-danger" aria-label={`Remove ${i.title}`}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>

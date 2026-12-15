@@ -133,7 +133,7 @@ export function BeatCard({
                   exclusive_sold_at: beat.exclusive_sold_at,
                 })
               }
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 text-ink-100 transition-all hover:border-white hover:bg-white hover:text-ink-950"
+              className="hit-area relative grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 text-ink-100 transition-all hover:border-white hover:bg-white hover:text-ink-950"
               aria-label={`License ${beat.title}`}
               title="Choose license"
             >

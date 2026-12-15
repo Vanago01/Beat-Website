@@ -253,7 +253,7 @@ export function DraftFiles({ files, onRemove }: { files: DraftFile[]; onRemove: 
             type="button"
             onClick={() => onRemove(f)}
             aria-label={`Remove ${f.file.name}`}
-            className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full border-2 border-[var(--color-ink-900)] bg-ink-700 text-white shadow transition hover:bg-ink-600"
+            className="hit-area absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full border-2 border-[var(--color-ink-900)] bg-ink-700 text-white shadow transition [--hit:36px] hover:bg-ink-600"
           >
             <X className="h-3 w-3" />
           </button>

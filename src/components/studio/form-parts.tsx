@@ -135,7 +135,7 @@ export function TagInput({ value, onChange, max = 12 }: { value: string[]; onCha
       {value.map((t) => (
         <span key={t} className="inline-flex h-7 items-center gap-1 rounded-full bg-white/[0.08] pl-2.5 pr-1 text-xs">
           #{t}
-          <button type="button" onClick={() => onChange(value.filter((x) => x !== t))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-white/15" aria-label={`Remove tag ${t}`}>
+          <button type="button" onClick={() => onChange(value.filter((x) => x !== t))} className="hit-area relative grid h-5 w-5 place-items-center rounded-full [--hit:28px] hover:bg-white/15" aria-label={`Remove tag ${t}`}>
             <X className="h-3 w-3" />
           </button>
         </span>
@@ -283,7 +283,7 @@ export function MoodPicker({ value, onChange }: { value: string[]; onChange: (mo
           <button
             type="button"
             onClick={() => onChange(value.filter((x) => x !== m))}
-            className="grid h-6 w-6 place-items-center rounded-full transition hover:bg-ink-950/10"
+            className="hit-area relative grid h-6 w-6 place-items-center rounded-full transition [--hit:36px] hover:bg-ink-950/10"
             aria-label={`Remove mood ${moodLabel(m)}`}
           >
             <X className="h-3.5 w-3.5" />
@@ -310,7 +310,7 @@ export function MoodPicker({ value, onChange }: { value: string[]; onChange: (mo
             type="button"
             onClick={addCustom}
             disabled={!draft.trim()}
-            className="grid h-7 w-7 place-items-center rounded-full text-ink-200 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+            className="hit-area relative grid h-7 w-7 place-items-center rounded-full text-ink-200 transition [--hit:36px] hover:bg-white/10 hover:text-white disabled:opacity-40"
             aria-label="Add mood"
           >
             <Plus className="h-4 w-4" />

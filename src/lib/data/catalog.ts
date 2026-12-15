@@ -36,7 +36,8 @@ export async function getHomeData() {
 
   const supabase = createSupabasePublicClient();
   const [featured, trending, newest, bestSelling, producers, genres, stats] = await Promise.all([
-    search({ p_featured_only: true, p_sort: "featured", p_limit: 6 }),
+    // The newest upload first among the featured beats (not the one featured most recently).
+    search({ p_featured_only: true, p_sort: "newest", p_limit: 6 }),
     search({ p_sort: "trending", p_limit: 10 }),
     search({ p_sort: "newest", p_limit: 18 }),
     search({ p_sort: "best_selling", p_limit: 10 }),

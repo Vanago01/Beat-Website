@@ -60,11 +60,15 @@ function cardStyle(p: Pose, o: number) {
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
+/** How long each beat stays in front while the ring turns by itself. */
+const AUTO_TURN_MS = 5000;
+
 /**
  * The hero's featured beats on a ring: one card in front, the next ones smaller and darker
  * behind it on either side, going round without an end. Move with the arrows beside the card,
  * a swipe (touch) or sideways scroll (trackpad), a click on a card behind, the dots, or the
- * arrow keys once the ring has focus. The glow behind follows the card in front.
+ * arrow keys once the ring has focus. Until then it turns by itself. The glow behind follows
+ * the card in front.
  */
 export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; queue: BeatCard[]; label: string }) {
   const n = beats.length;
@@ -142,6 +146,43 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     bring(best);
   };
 
+  // A swipe on a touch screen: the ring follows the finger, then settles on the nearest card,
+  // or on the next one for a quick flick.
+  const swipe = useRef<{ id: number; x: number; y: number; from: number; t: number; width: number; moving: boolean } | null>(null);
+  const swiped = useRef(false);
+
+  // The ring turns by itself every few seconds, until the visitor takes over: a click, tap,
+  // swipe or key anywhere on it stops it for good. It waits while a mouse is over it, while
+  // it is off screen or the tab is hidden, and never runs for visitors who turned motion off.
+  const section = useRef<HTMLElement>(null);
+  const autoTurn = useRef(true);
+  const hovering = useRef(false);
+  const takeOver = useCallback(() => {
+    autoTurn.current = false;
+  }, []);
+
+  useEffect(() => {
+    const el = section.current;
+    if (!el || !many || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let inView = true;
+    const seen = new IntersectionObserver(([entry]) => (inView = entry.isIntersecting), { threshold: 0.4 });
+    seen.observe(el);
+    let waitingSince = performance.now();
+    const tick = setInterval(() => {
+      const now = performance.now();
+      if (!autoTurn.current) return clearInterval(tick);
+      if (hovering.current || !inView || document.hidden || swipe.current) waitingSince = now;
+      else if (now - waitingSince >= AUTO_TURN_MS) {
+        go(1);
+        waitingSince = now;
+      }
+    }, 200);
+    return () => {
+      clearInterval(tick);
+      seen.disconnect();
+    };
+  }, [go, many]);
+
   // Sideways scrolling on a trackpad turns the ring a place per gesture.
   useEffect(() => {
     const el = stage.current;
@@ -151,6 +192,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     const wheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       e.preventDefault();
+      takeOver();
       const now = performance.now();
       if (now < quietUntil) {
         // The rest of the same gesture (and its momentum) does not turn it again.
@@ -166,12 +208,8 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
-  }, [go, many]);
+  }, [go, many, takeOver]);
 
-  // A swipe on a touch screen: the ring follows the finger, then settles on the nearest card,
-  // or on the next one for a quick flick.
-  const swipe = useRef<{ id: number; x: number; y: number; from: number; t: number; width: number; moving: boolean } | null>(null);
-  const swiped = useRef(false);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!many || e.pointerType === "mouse" || (e.target as Element).closest('[role="slider"]')) return;
@@ -223,7 +261,21 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
   }
 
   return (
-    <section aria-roledescription="carousel" aria-label="Featured beats" className="relative">
+    <section
+      ref={section}
+      aria-roledescription="carousel"
+      aria-label="Featured beats"
+      className="relative"
+      onPointerDown={takeOver}
+      onKeyDown={takeOver}
+      onFocus={takeOver}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") hovering.current = true;
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") hovering.current = false;
+      }}
+    >
       {/* The glow from the artwork of the card in front; it fades over to the next one. */}
       <div className="absolute -inset-10 -z-10" aria-hidden>
         {beats.map((b, i) => {

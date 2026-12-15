@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { usePlayer, type PlayerBeat } from "@/stores/player";
 import { cn } from "@/lib/utils";
@@ -10,13 +11,17 @@ export function PlayButton({
   size = "md",
   className,
   variant = "solid",
+  burst = false,
 }: {
   beat: PlayerBeat;
   queue?: PlayerBeat[];
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
   variant?: "solid" | "glass";
+  /** The big play button on a beat page: each tap bounces it, sends a ripple out and pops the icon. */
+  burst?: boolean;
 }) {
+  const [taps, setTaps] = useState(0);
   const active = usePlayer((s) => s.current?.id === beat.id);
   const playing = usePlayer((s) => s.current?.id === beat.id && s.isPlaying);
   const buffering = usePlayer((s) => s.current?.id === beat.id && s.buffering && s.isPlaying);
@@ -31,6 +36,7 @@ export function PlayButton({
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (burst) setTaps((n) => n + 1);
         toggle(beat, queue);
       }}
       aria-label={playing ? `Pause ${beat.title}` : `Play ${beat.title}`}
@@ -40,16 +46,18 @@ export function PlayButton({
           ? "bg-white text-ink-950 shadow-[0_10px_30px_-8px_color-mix(in_oklab,var(--color-white)_55%,transparent)]"
           : "glass text-white hover:bg-white/15",
         dims,
+        taps > 0 && (taps % 2 ? "tap-bounce-a" : "tap-bounce-b"),
         className,
       )}
     >
+      {taps > 0 && <span key={taps} className="tap-ripple [--burst:var(--color-white)]" aria-hidden />}
       {buffering && (
         <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-accent" aria-hidden />
       )}
       {playing ? (
-        <Pause className={cn(icon, "fill-current")} />
+        <Pause key={taps} className={cn(icon, "fill-current", taps > 0 && "icon-pop")} />
       ) : (
-        <Play className={cn(icon, "translate-x-[1px] fill-current")} />
+        <Play key={taps} className={cn(icon, "translate-x-[1px] fill-current", taps > 0 && "icon-pop")} />
       )}
       {active && !playing && <span className="sr-only">Paused</span>}
     </button>

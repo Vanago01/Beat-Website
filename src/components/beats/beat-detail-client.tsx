@@ -28,7 +28,7 @@ export function BeatHeroPlayer({ beat, queue }: { beat: BeatCard; queue: BeatCar
   const fullQueue = [pb, ...queue.filter((b) => b.id !== beat.id).map(toPlayerBeat)];
   return (
     <div className="flex items-center gap-5">
-      <PlayButton beat={pb} queue={fullQueue} size="xl" />
+      <PlayButton beat={pb} queue={fullQueue} size="xl" burst />
       <div className="min-w-0 flex-1">
         <Waveform
           beatId={beat.id}
@@ -73,8 +73,9 @@ export function ShareButtons({ beatId, title, canSend = true }: { beatId: string
     <div className="flex items-center gap-2">
       <FavoriteButton beatId={beatId} />
       {canSend && <SendBeatButton beatId={beatId} title={title} />}
-      <button type="button" onClick={share} className="glass grid h-9 w-9 place-items-center rounded-full hover:bg-white/15" aria-label="Share beat">
-        {copied ? <Check className="h-4 w-4 text-success" /> : canShare ? <Share2 className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
+      <button type="button" onClick={share} className="glass relative grid h-9 w-9 place-items-center rounded-full hover:bg-white/15" aria-label="Share beat">
+        {copied && <span className="tap-ripple [--burst:var(--color-success)]" aria-hidden />}
+        {copied ? <Check className="icon-pop h-4 w-4 text-success" /> : canShare ? <Share2 className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
       </button>
     </div>
   );
@@ -119,6 +120,8 @@ export function BeatLicenses({ beat, licenses }: { beat: BeatCard; licenses: Bea
 
 function Stars({ value, onChange, size = "md" }: { value: number; onChange?: (v: number) => void; size?: "sm" | "md" }) {
   const [hover, setHover] = useState<number | null>(null);
+  // Choosing a rating pops the stars up to it, one after another.
+  const [picked, setPicked] = useState({ n: 0, taps: 0 });
   const shown = hover ?? value;
   return (
     <div className="flex items-center gap-0.5" onMouseLeave={() => setHover(null)}>
@@ -128,11 +131,23 @@ function Stars({ value, onChange, size = "md" }: { value: number; onChange?: (v:
           type="button"
           disabled={!onChange}
           onMouseEnter={() => onChange && setHover(n)}
-          onClick={() => onChange?.(n)}
+          onClick={() => {
+            if (!onChange) return;
+            onChange(n);
+            setPicked((p) => ({ n, taps: p.taps + 1 }));
+          }}
           aria-label={`${n} star${n > 1 ? "s" : ""}`}
           className={cn("transition disabled:cursor-default", onChange && "hover:scale-110")}
         >
-          <Star className={cn(size === "md" ? "h-5 w-5" : "h-3.5 w-3.5", n <= shown ? "fill-warning text-warning" : "text-ink-500")} />
+          <Star
+            key={n <= picked.n ? picked.taps : 0}
+            className={cn(
+              size === "md" ? "h-5 w-5" : "h-3.5 w-3.5",
+              n <= shown ? "fill-warning text-warning" : "text-ink-500",
+              picked.taps > 0 && n <= picked.n && "icon-pop",
+            )}
+            style={picked.taps > 0 && n <= picked.n ? { animationDelay: `${(n - 1) * 55}ms` } : undefined}
+          />
         </button>
       ))}
     </div>

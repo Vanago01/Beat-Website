@@ -493,6 +493,37 @@
   70% { transform: scale(0.92); }
 }
 
+/* Beat page buttons (add to cart, play, share, rating): a press that lands. The button dips and
+   springs back (two identical animations, swapped on each tap so every tap restarts it), a ripple
+   in --burst goes out from its edge, and its icon pops like the favourite heart. */
+.tap-bounce-a { animation: tap-bounce-a 0.42s cubic-bezier(0.3, 0, 0.3, 1); }
+.tap-bounce-b { animation: tap-bounce-b 0.42s cubic-bezier(0.3, 0, 0.3, 1); }
+@keyframes tap-bounce-a {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(0.95); }
+  60% { transform: scale(1.04); }
+}
+@keyframes tap-bounce-b {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(0.95); }
+  60% { transform: scale(1.04); }
+}
+.tap-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: tap-ripple 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes tap-ripple {
+  from { box-shadow: 0 0 0 0 color-mix(in oklab, var(--burst, var(--color-accent)) 60%, transparent); }
+  to { box-shadow: 0 0 0 12px color-mix(in oklab, var(--burst, var(--color-accent)) 0%, transparent); }
+}
+.icon-pop {
+  transform-origin: center;
+  animation: heart-pop 0.5s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+
 /* Range inputs (volume etc.): a thin line to look at, a taller strip to grab. */
 input[type="range"].range {
   -webkit-appearance: none;

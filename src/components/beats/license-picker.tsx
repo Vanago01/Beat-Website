@@ -46,6 +46,8 @@ export function LicensePicker({
   const inCart = useCart((s) => s.items.find((i) => i.beatId === beat.id));
   const [pending, startTransition] = useTransition();
   const feePercent = useWebsiteFeePercent();
+  // Counts taps on "Add to cart" so each one replays the button's bounce, ripple and bag hop.
+  const [addTaps, setAddTaps] = useState(0);
 
   const sorted = useMemo(() => [...licenses].sort((a, b) => a.sort_order - b.sort_order), [licenses]);
   const defaultId = inCart?.licenseId ?? sorted.find((l) => l.type !== "free")?.id ?? sorted[0]?.id;
@@ -77,6 +79,7 @@ export function LicensePicker({
 
   const addToCart = () => {
     if (!selected) return;
+    setAddTaps((n) => n + 1);
     add({
       kind,
       beatsCount: pack?.beatsCount,
@@ -220,8 +223,15 @@ export function LicensePicker({
           </Button>
         ) : (
           <>
-            <Button variant="secondary" size="lg" className="flex-1" onClick={addToCart} disabled={pending}>
-              <ShoppingBag className="h-4 w-4" />
+            <Button
+              variant="secondary"
+              size="lg"
+              className={cn("flex-1", addTaps > 0 && (addTaps % 2 ? "tap-bounce-a" : "tap-bounce-b"))}
+              onClick={addToCart}
+              disabled={pending}
+            >
+              {addTaps > 0 && <span key={addTaps} className="tap-ripple" aria-hidden />}
+              <ShoppingBag key={`bag${addTaps}`} className={cn("h-4 w-4", addTaps > 0 && "cart-hop")} />
               {inCart?.licenseId === selected?.id ? "In cart" : inCart ? "Switch license" : "Add to cart"}
             </Button>
             <Button size="lg" className="flex-1" onClick={buyNow} loading={pending}>

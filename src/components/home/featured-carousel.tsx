@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { coverUrl } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,11 @@ const POSES: Pose[] = [
   { x: 0.36, s: 0.7, ry: 24, dim: 0.72, a: 1 },
 ];
 const BACK: Pose = { x: 0, s: 0.56, ry: 0, dim: 0.9, a: 0 };
+
+// On its way between the front and the first place to the side, a card swings out sideways
+// (most at halfway, by this many card widths), so the card going back and the card coming
+// forward are side by side, not on top of each other, at the moment they change places.
+const SWING = 0.36;
 
 /** How far card `i` is from the front, going round a ring of `m` cards: -m/2 up to m/2. */
 function around(i: number, rotation: number, m: number) {
@@ -46,6 +51,7 @@ function pose(o: number, m: number): Pose {
       break;
     }
   }
+  if (d < 1) p = { ...p, x: p.x + SWING * Math.sin(Math.PI * d) };
   const side = Math.sign(o);
   return { ...p, x: p.x * side, ry: p.ry * side };
 }
@@ -58,7 +64,14 @@ function cardStyle(p: Pose, o: number) {
   };
 }
 
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+// The ring moves like a spring that just stops at its place: it starts gently, never
+// overshoots, and a new turn asked for mid-way carries on from the speed it has.
+const SPRING = 7.5;
+
+const TILT_EASE = "transform 0.8s var(--ease-out-expo)";
+
+// The cards' contents are drawn again only when what they show changes, not on every turn.
+const Card = memo(FeaturedBeat);
 
 /** How long each beat stays in front while the ring turns by itself. */
 const AUTO_TURN_MS = 5000;
@@ -67,8 +80,8 @@ const AUTO_TURN_MS = 5000;
  * The hero's featured beats on a ring: one card in front, the next ones smaller and darker
  * behind it on either side, going round without an end. Move with the arrows beside the card,
  * a swipe (touch) or sideways scroll (trackpad), a click on a card behind, the dots, or the
- * arrow keys once the ring has focus. Until then it turns by itself. The glow behind follows
- * the card in front.
+ * arrow keys once the ring has focus. Until then it turns by itself. The card in front leans
+ * towards the mouse; the glow behind follows it.
  */
 export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; queue: BeatCard[]; label: string }) {
   const n = beats.length;
@@ -85,10 +98,52 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
   const rotation = useRef(0);
   const target = useRef(0);
   const raf = useRef(0);
+  const speed = useRef(0);
+  const moving = useRef(false);
   // Where React draws the cards; while turning they are moved directly, frame by frame.
   const [settled, setSettled] = useState(0);
   const [front, setFront] = useState(0);
   const frontRef = useRef(0);
+
+  // Only the card in front leans towards the mouse; the cards behind stay where they are.
+  const section = useRef<HTMLElement>(null);
+  const tilts = useRef<(HTMLDivElement | null)[]>([]);
+  const mouse = useRef<{ x: number; y: number } | null>(null);
+  const lean = useCallback(() => {
+    const at = mouse.current;
+    tilts.current.forEach((el, i) => {
+      if (!el) return;
+      el.style.transform =
+        at && i === frontRef.current
+          ? `perspective(1100px) rotateY(${(at.x * 10).toFixed(2)}deg) rotateX(${(-at.y * 8).toFixed(2)}deg) translate3d(${(at.x * 12).toFixed(1)}px, ${(at.y * 10).toFixed(1)}px, 0)`
+          : "";
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = section.current;
+    if (!el || !many || matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    let frame = 0;
+    const move = (e: globalThis.PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const r = el.getBoundingClientRect();
+      mouse.current = { x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5 };
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(lean);
+    };
+    const leave = () => {
+      cancelAnimationFrame(frame);
+      mouse.current = null;
+      lean();
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerleave", leave);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", leave);
+    };
+  }, [many, lean]);
 
   const draw = useCallback(
     (r: number) => {
@@ -105,32 +160,56 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
       if (f !== frontRef.current) {
         frontRef.current = f;
         setFront(f);
+        lean();
       }
     },
-    [m],
+    [m, lean],
   );
 
+  /** Stop where the ring is (a finger took hold of it). */
+  const hold = useCallback(() => {
+    cancelAnimationFrame(raf.current);
+    moving.current = false;
+    speed.current = 0;
+  }, []);
+
+  /** Turn to `to` (a whole number), starting at `withSpeed` places a second if given. */
   const turnTo = useCallback(
-    (to: number) => {
-      cancelAnimationFrame(raf.current);
+    (to: number, withSpeed?: number) => {
       target.current = to;
-      const from = rotation.current;
-      if (from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (withSpeed !== undefined) speed.current = withSpeed;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        hold();
         draw(to);
         setSettled(to);
         return;
       }
-      const duration = Math.min(1100, 560 + 140 * Math.abs(to - from));
-      const start = performance.now();
+      if (moving.current) return;
+      moving.current = true;
+      let last = performance.now();
       const step = (now: number) => {
-        const t = Math.min(1, (now - start) / duration);
-        draw(from + (to - from) * easeOut(t));
-        if (t < 1) raf.current = requestAnimationFrame(step);
-        else setSettled(to);
+        const dt = Math.min(0.064, Math.max(0, (now - last) / 1000));
+        last = now;
+        // One step of a critically damped spring, worked out exactly (steady at any frame rate).
+        const goal = target.current;
+        const x0 = rotation.current - goal;
+        const v0 = speed.current;
+        const fade = Math.exp(-SPRING * dt);
+        const x = (x0 + (v0 + SPRING * x0) * dt) * fade;
+        const v = (v0 - SPRING * (v0 + SPRING * x0) * dt) * fade;
+        if (Math.abs(x) < 0.0005 && Math.abs(v) < 0.005) {
+          hold();
+          draw(goal);
+          setSettled(goal);
+          return;
+        }
+        speed.current = v;
+        draw(goal + x);
+        raf.current = requestAnimationFrame(step);
       };
       raf.current = requestAnimationFrame(step);
     },
-    [draw],
+    [draw, hold],
   );
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
@@ -148,13 +227,12 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
 
   // A swipe on a touch screen: the ring follows the finger, then settles on the nearest card,
   // or on the next one for a quick flick.
-  const swipe = useRef<{ id: number; x: number; y: number; from: number; t: number; width: number; moving: boolean } | null>(null);
+  const swipe = useRef<{ id: number; x: number; y: number; from: number; width: number; moving: boolean; at: number; r: number; v: number } | null>(null);
   const swiped = useRef(false);
 
   // The ring turns by itself every few seconds, until the visitor takes over: a click, tap,
   // swipe or key anywhere on it stops it for good. It waits while a mouse is over it, while
   // it is off screen or the tab is hidden, and never runs for visitors who turned motion off.
-  const section = useRef<HTMLElement>(null);
   const autoTurn = useRef(true);
   const hovering = useRef(false);
   const takeOver = useCallback(() => {
@@ -213,7 +291,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!many || e.pointerType === "mouse" || (e.target as Element).closest('[role="slider"]')) return;
-    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: target.current, t: performance.now(), width: e.currentTarget.offsetWidth, moving: false };
+    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: 0, width: e.currentTarget.offsetWidth, moving: false, at: 0, r: 0, v: 0 };
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const s = swipe.current;
@@ -222,13 +300,22 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     if (!s.moving) {
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - s.y)) return;
       s.moving = true;
-      cancelAnimationFrame(raf.current);
-      s.from = rotation.current;
+      hold();
+      s.from = s.r = rotation.current;
+      s.at = performance.now();
       s.x = e.clientX;
       e.currentTarget.setPointerCapture(e.pointerId);
       return;
     }
-    draw(s.from - dx / (s.width * 0.6));
+    // The ring follows the finger (a card's width of dragging is a little over one place);
+    // its speed is kept for the let-go.
+    const r = s.from - dx / (s.width * 0.8);
+    const now = performance.now();
+    const dt = (now - s.at) / 1000;
+    if (dt > 0) s.v = 0.7 * ((r - s.r) / dt) + 0.3 * s.v;
+    s.r = r;
+    s.at = now;
+    draw(r);
   };
   const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
     const s = swipe.current;
@@ -237,9 +324,15 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     if (!s.moving) return;
     swiped.current = true;
     setTimeout(() => (swiped.current = false), 0);
+    // Settle where the ring was heading: a quarter of the way, or a flick, is enough to go on to
+    // the next card; never more than two away.
+    const v = performance.now() - s.at > 100 ? 0 : s.v;
     const moved = rotation.current - s.from;
-    const quick = Math.abs(e.clientX - s.x) > 30 && performance.now() - s.t < 300;
-    turnTo(Math.abs(moved) < 0.5 && quick ? Math.round(s.from) + Math.sign(moved) : Math.round(rotation.current));
+    const flick = Math.abs(v) > 1 && Math.abs(moved) > 0.04;
+    const start = Math.round(s.from);
+    let to = Math.round(rotation.current + v * 0.2);
+    if (to === start && (flick || Math.abs(moved) > 0.25)) to = start + Math.sign(flick ? v : moved);
+    turnTo(Math.max(start - 2, Math.min(start + 2, to)), v);
   };
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -293,93 +386,92 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
         })}
       </div>
 
-      <HeroTilt>
-        {/* As wide as the card in front; the cards behind reach out past its sides. */}
-        <div
-          ref={stage}
-          tabIndex={0}
-          onKeyDown={onKey}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerEnd}
-          onPointerCancel={onPointerEnd}
-          onClickCapture={(e) => {
-            if (swiped.current) {
-              e.preventDefault();
-              e.stopPropagation();
-            }
-          }}
-          onDragStart={(e) => e.preventDefault()}
-          aria-label="Featured beats: use the arrow keys to turn"
-          className="group/ring relative mx-auto grid w-[min(400px,calc(100%_-_64px))] touch-pan-y items-center outline-none [perspective:1400px] lg:w-[min(400px,calc(100%_-_96px))]"
-        >
-          {ring.map((b, i) => {
-            const o = around(i, settled, m);
-            const p = pose(o, m);
-            const isFront = i === front;
-            return (
+      {/* As wide as the card in front; the cards behind reach out past its sides. */}
+      <div
+        ref={stage}
+        tabIndex={0}
+        onKeyDown={onKey}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        onClickCapture={(e) => {
+          if (swiped.current) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
+        onDragStart={(e) => e.preventDefault()}
+        aria-label="Featured beats: use the arrow keys to turn"
+        className="group/ring relative mx-auto grid w-[min(400px,calc(100%_-_64px))] touch-pan-y items-center outline-none [perspective:1400px] lg:w-[min(400px,calc(100%_-_96px))]"
+      >
+        {ring.map((b, i) => {
+          const o = around(i, settled, m);
+          const p = pose(o, m);
+          const isFront = i === front;
+          return (
+            <div
+              key={`${b.id}-${i}`}
+              ref={(el) => {
+                cards.current[i] = el;
+              }}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${(i % n) + 1} of ${n}: ${b.title}`}
+              aria-hidden={isFront ? undefined : true}
+              className={cn(
+                "relative rounded-[2rem] [grid-area:1/1] will-change-transform",
+                // Keyboard focus on the ring shows on the card in front.
+                isFront && "group-focus-visible/ring:ring-2 group-focus-visible/ring:ring-accent/60",
+              )}
+              style={cardStyle(p, o)}
+            >
+              {/* Solid underneath the card's glass, so the cards behind never show through it
+                  (and nothing behind it needs blurring while the ring turns). */}
               <div
-                key={`${b.id}-${i}`}
                 ref={(el) => {
-                  cards.current[i] = el;
+                  tilts.current[i] = el;
                 }}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={`${(i % n) + 1} of ${n}: ${b.title}`}
-                aria-hidden={isFront ? undefined : true}
-                className={cn(
-                  // Solid underneath the see-through glass, so the cards behind never show through it.
-                  "relative rounded-[2rem] bg-ink-850 [grid-area:1/1] will-change-transform",
-                  // Keyboard focus on the ring shows on the card in front.
-                  isFront && "group-focus-visible/ring:ring-2 group-focus-visible/ring:ring-accent/60",
-                )}
-                style={cardStyle(p, o)}
+                inert={isFront ? undefined : true}
+                className="rounded-[2rem] bg-ink-850 [&_.glass-strong]:[-webkit-backdrop-filter:none] [&_.glass-strong]:[backdrop-filter:none]"
+                style={{ transition: TILT_EASE }}
               >
-                <div inert={isFront ? undefined : true}>
-                  <FeaturedBeat
-                    beat={b}
-                    queue={queue}
-                    label={label}
-                    glow={false}
-                    priority={i === 0}
-                    eager={Math.abs(around(i, front, m)) <= 2}
-                  />
-                </div>
-                {/* Darkens the cards behind; a click on one brings it to the front. */}
-                <div
-                  ref={(el) => {
-                    shades.current[i] = el;
-                  }}
-                  onClick={isFront ? undefined : () => bring(i)}
-                  className={cn("absolute inset-0 rounded-[2rem] bg-black", isFront ? "pointer-events-none" : "cursor-pointer")}
-                  style={{ opacity: p.dim.toFixed(3) }}
-                />
+                <Card beat={b} queue={queue} label={label} glow={false} priority={i === 0} eager={Math.abs(around(i, front, m)) <= 2} />
               </div>
-            );
-          })}
+              {/* Darkens the cards behind; a click on one brings it to the front. */}
+              <div
+                ref={(el) => {
+                  shades.current[i] = el;
+                }}
+                onClick={isFront ? undefined : () => bring(i)}
+                className={cn("absolute inset-0 rounded-[2rem] bg-black", isFront ? "pointer-events-none" : "cursor-pointer")}
+                style={{ opacity: p.dim.toFixed(3) }}
+              />
+            </div>
+          );
+        })}
 
-          {/* The arrows sit on the card's sides, level with the middle of the cover. */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-[60] aspect-square">
-            {[
-              { by: -1, name: "Previous featured beat", Icon: ChevronLeft, place: "left-0 -translate-x-1/2" },
-              { by: 1, name: "Next featured beat", Icon: ChevronRight, place: "right-0 translate-x-1/2" },
-            ].map(({ by, name, Icon, place }) => (
-              <button
-                key={by}
-                type="button"
-                onClick={() => go(by)}
-                aria-label={name}
-                className={cn(
-                  "pointer-events-auto absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-ink-950/75 text-white shadow-[0_8px_24px_-8px_#000] ring-1 ring-white/10 backdrop-blur-md transition hover:bg-ink-900 active:scale-95",
-                  place,
-                )}
-              >
-                <Icon className="h-5 w-5" />
-              </button>
-            ))}
-          </div>
+        {/* The arrows sit on the card's sides, level with the middle of the cover. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[60] aspect-square">
+          {[
+            { by: -1, name: "Previous featured beat", Icon: ChevronLeft, place: "left-0 -translate-x-1/2" },
+            { by: 1, name: "Next featured beat", Icon: ChevronRight, place: "right-0 translate-x-1/2" },
+          ].map(({ by, name, Icon, place }) => (
+            <button
+              key={by}
+              type="button"
+              onClick={() => go(by)}
+              aria-label={name}
+              className={cn(
+                "pointer-events-auto absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-ink-950/75 text-white shadow-[0_8px_24px_-8px_#000] ring-1 ring-white/10 backdrop-blur-md transition hover:bg-ink-900 active:scale-95",
+                place,
+              )}
+            >
+              <Icon className="h-5 w-5" />
+            </button>
+          ))}
         </div>
-      </HeroTilt>
+      </div>
 
       <div className="relative z-10 mt-6 flex items-center justify-center gap-2">
         {beats.map((b, i) => (

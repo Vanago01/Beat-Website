@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, Crown, Plus, Sparkles } from "lucide-react";
+import { BadgeCheck, Check, Crown, Plus, Sparkles } from "lucide-react";
 import { BeatCover } from "./cover";
 import { Price } from "./price";
 import { NowPlayingBars, PlayButton } from "./play-button";
 import { FavoriteButton } from "./favorite-button";
 import { useLicenseModal } from "@/stores/license-modal";
+import { useCart, useJustAdded } from "@/stores/cart";
 import { toPlayerBeat, usePlayer } from "@/stores/player";
 import { keyName } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -42,6 +44,11 @@ export function BeatCard({
   const openLicenses = useLicenseModal((s) => s.openFor);
   const active = usePlayer((s) => s.current?.id === beat.id);
   const sold = !!beat.exclusive_sold_at;
+  // The licence button reacts to a tap, and again when the beat lands in the cart: then its "+"
+  // turns into a tick that pops in as the licence window closes.
+  const inCart = useCart((s) => s.items.some((i) => i.beatId === beat.id));
+  const [taps, setTaps] = useState(0);
+  const react = taps + useJustAdded(beat.id);
 
   return (
     <article className={cn("group relative min-w-0", className)}>
@@ -122,7 +129,8 @@ export function BeatCard({
           {!sold && (
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setTaps((n) => n + 1);
                 openLicenses({
                   id: beat.id,
                   title: beat.title,
@@ -131,13 +139,22 @@ export function BeatCard({
                   producer_name: beat.producer_name,
                   producer_id: beat.producer_id,
                   exclusive_sold_at: beat.exclusive_sold_at,
-                })
-              }
-              className="hit-area relative grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 text-ink-100 transition-all hover:border-white hover:bg-white hover:text-ink-950"
-              aria-label={`License ${beat.title}`}
-              title="Choose license"
+                });
+              }}
+              className={cn(
+                "hit-area relative grid h-8 w-8 shrink-0 place-items-center rounded-full border text-ink-100 transition-all hover:border-white hover:bg-white hover:text-ink-950",
+                inCart ? "border-accent/50 text-accent-300" : "border-white/10",
+                react > 0 && (react % 2 ? "tap-bounce-a" : "tap-bounce-b"),
+              )}
+              aria-label={inCart ? `License ${beat.title} (in your cart)` : `License ${beat.title}`}
+              title={inCart ? "In your cart — change license" : "Choose license"}
             >
-              <Plus className="h-4 w-4" />
+              {react > 0 && <span key={`r${react}`} className="tap-ripple" aria-hidden />}
+              {inCart ? (
+                <Check key={`i${react}`} className={cn("h-4 w-4", react > 0 && "icon-pop")} />
+              ) : (
+                <Plus key={`i${react}`} className={cn("h-4 w-4", react > 0 && "icon-pop")} />
+              )}
             </button>
           )}
         </div>

@@ -1,13 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, ShoppingBag } from "lucide-react";
+import { BadgeCheck, Check, ShoppingBag } from "lucide-react";
 import { BeatCover } from "./cover";
 import { Price } from "./price";
 import { NowPlayingBars, PlayButton } from "./play-button";
 import { FavoriteButton } from "./favorite-button";
 import { Waveform } from "@/components/player/waveform";
 import { useLicenseModal } from "@/stores/license-modal";
+import { useCart, useJustAdded } from "@/stores/cart";
 import { toPlayerBeat, usePlayer } from "@/stores/player";
 import { formatDuration, keyName } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -16,6 +18,10 @@ import type { BeatCard } from "@/lib/types";
 /** `linkTitle={false}`: no link to the beat's own page (e.g. inside a pack, where that page leads back to the pack). */
 export function BeatRow({ beat, index, queue, linkTitle = true }: { beat: BeatCard; index?: number; queue?: BeatCard[]; linkTitle?: boolean }) {
   const openLicenses = useLicenseModal((s) => s.openFor);
+  // The price button reacts to a tap, and again when the beat lands in the cart: then it shows a tick.
+  const inCart = useCart((s) => s.items.some((i) => i.beatId === beat.id));
+  const [taps, setTaps] = useState(0);
+  const react = taps + useJustAdded(beat.id);
   const active = usePlayer((s) => s.current?.id === beat.id);
   const play = usePlayer((s) => s.play);
   const sold = !!beat.exclusive_sold_at;
@@ -101,7 +107,8 @@ export function BeatRow({ beat, index, queue, linkTitle = true }: { beat: BeatCa
         ) : (
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              setTaps((n) => n + 1);
               openLicenses({
                 id: beat.id,
                 title: beat.title,
@@ -110,11 +117,20 @@ export function BeatRow({ beat, index, queue, linkTitle = true }: { beat: BeatCa
                 producer_name: beat.producer_name,
                 producer_id: beat.producer_id,
                 linkToBeat: linkTitle,
-              })
-            }
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.06] px-3.5 text-[13px] font-semibold transition-all hover:bg-white hover:text-ink-950"
+              });
+            }}
+            className={cn(
+              "relative inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.06] px-3.5 text-[13px] font-semibold transition-all hover:bg-white hover:text-ink-950 hover:[&_svg]:text-ink-950",
+              react > 0 && (react % 2 ? "tap-bounce-a" : "tap-bounce-b"),
+            )}
           >
-            <ShoppingBag className="hidden h-3.5 w-3.5 sm:block" />
+            {react > 0 && <span key={`r${react}`} className="tap-ripple" aria-hidden />}
+            {inCart ? (
+              <Check key={`i${react}`} className={cn("h-3.5 w-3.5 text-accent-300", react > 0 && "icon-pop")} aria-hidden />
+            ) : (
+              <ShoppingBag key={`i${react}`} className={cn("hidden h-3.5 w-3.5 sm:block", react > 0 && "icon-pop")} />
+            )}
+            {inCart && <span className="sr-only">In your cart:</span>}
             <Price eur={beat.min_price_eur} pln={beat.min_price_pln} usd={beat.min_price_usd} />
           </button>
         )}

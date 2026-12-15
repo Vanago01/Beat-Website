@@ -230,7 +230,7 @@ export function LicensePicker({
               onClick={addToCart}
               disabled={pending}
             >
-              {addTaps > 0 && <span key={addTaps} className="tap-ripple" aria-hidden />}
+              {addTaps > 0 && <span key={`r${addTaps}`} className="tap-ripple" aria-hidden />}
               <ShoppingBag key={`bag${addTaps}`} className={cn("h-4 w-4", addTaps > 0 && "cart-hop")} />
               {inCart?.licenseId === selected?.id ? "In cart" : inCart ? "Switch license" : "Add to cart"}
             </Button>

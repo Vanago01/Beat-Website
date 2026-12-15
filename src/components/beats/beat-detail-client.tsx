@@ -28,7 +28,7 @@ export function BeatHeroPlayer({ beat, queue }: { beat: BeatCard; queue: BeatCar
   const fullQueue = [pb, ...queue.filter((b) => b.id !== beat.id).map(toPlayerBeat)];
   return (
     <div className="flex items-center gap-5">
-      <PlayButton beat={pb} queue={fullQueue} size="xl" burst />
+      <PlayButton beat={pb} queue={fullQueue} size="xl" />
       <div className="min-w-0 flex-1">
         <Waveform
           beatId={beat.id}

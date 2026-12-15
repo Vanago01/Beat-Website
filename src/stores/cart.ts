@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Currency } from "@/lib/constants";
@@ -65,3 +66,19 @@ export const useCart = create<CartState>()(
     },
   ),
 );
+
+/** Goes up by one each time this beat (or pack) is put in the cart, but not when a cart from an
+ *  earlier visit is restored, so a button can replay a reaction just then. */
+export function useJustAdded(beatId: string) {
+  const [count, setCount] = useState(0);
+  useEffect(
+    () =>
+      useCart.subscribe((s, prev) => {
+        const now = s.items.find((i) => i.beatId === beatId)?.addedAt ?? 0;
+        const before = prev.items.find((i) => i.beatId === beatId)?.addedAt ?? 0;
+        if (now > before && Date.now() - now < 2000) setCount((n) => n + 1);
+      }),
+    [beatId],
+  );
+  return count;
+}

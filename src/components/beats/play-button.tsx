@@ -11,16 +11,14 @@ export function PlayButton({
   size = "md",
   className,
   variant = "solid",
-  burst = false,
 }: {
   beat: PlayerBeat;
   queue?: PlayerBeat[];
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
   variant?: "solid" | "glass";
-  /** The big play button on a beat page: each tap bounces it, sends a ripple out and pops the icon. */
-  burst?: boolean;
 }) {
+  // Each tap bounces the button, sends a white ripple out from its edge and pops the new icon.
   const [taps, setTaps] = useState(0);
   const active = usePlayer((s) => s.current?.id === beat.id);
   const playing = usePlayer((s) => s.current?.id === beat.id && s.isPlaying);
@@ -36,7 +34,7 @@ export function PlayButton({
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (burst) setTaps((n) => n + 1);
+        setTaps((n) => n + 1);
         toggle(beat, queue);
       }}
       aria-label={playing ? `Pause ${beat.title}` : `Play ${beat.title}`}
@@ -50,14 +48,14 @@ export function PlayButton({
         className,
       )}
     >
-      {taps > 0 && <span key={taps} className="tap-ripple [--burst:var(--color-white)]" aria-hidden />}
+      {taps > 0 && <span key={`r${taps}`} className="tap-ripple [--burst:var(--color-white)]" aria-hidden />}
       {buffering && (
         <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-accent" aria-hidden />
       )}
       {playing ? (
-        <Pause key={taps} className={cn(icon, "fill-current", taps > 0 && "icon-pop")} />
+        <Pause key={`i${taps}`} className={cn(icon, "fill-current", taps > 0 && "icon-pop")} />
       ) : (
-        <Play key={taps} className={cn(icon, "translate-x-[1px] fill-current", taps > 0 && "icon-pop")} />
+        <Play key={`i${taps}`} className={cn(icon, "translate-x-[1px] fill-current", taps > 0 && "icon-pop")} />
       )}
       {active && !playing && <span className="sr-only">Paused</span>}
     </button>

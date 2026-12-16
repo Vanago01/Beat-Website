@@ -16,7 +16,7 @@ import { Badge, Card } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/overlay";
 import { savePack } from "@/actions/packs";
 import { buildPath, uploadSmall } from "@/lib/upload";
-import { COVER_MAX, shrinkImage } from "@/lib/shrink-image";
+import { prepareCover, slimMovingCover } from "@/lib/shrink-image";
 import { coverUrl } from "@/lib/storage";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { bpmLabel, formatPrice, keyName } from "@/lib/format";
@@ -54,7 +54,7 @@ export interface EditablePack {
   rejection_reason: string | null;
 }
 
-const COVER = { accept: "image/png,image/jpeg,image/webp", max: 10 * 1024 ** 2, types: /\.(png|jpe?g|webp)$/i };
+const COVER = { accept: "image/png,image/jpeg,image/webp,image/gif", max: 10 * 1024 ** 2, types: /\.(png|jpe?g|webp|gif)$/i };
 
 const STATUS_TONE: Record<BeatStatus, "success" | "warning" | "danger" | "default" | "outline"> = {
   published: "success",
@@ -193,7 +193,7 @@ function PackEditor({
   }, [title, beats, licenses]);
 
   const uploadCover = async (file: File) => {
-    if (!COVER.types.test(file.name)) return void toast.error("Use a JPG, PNG or WEBP image.");
+    if (!COVER.types.test(file.name)) return void toast.error("Use a JPG, PNG, WEBP or GIF image.");
     if (file.size > COVER.max) return void toast.error("The cover must be under 10 MB.");
     coverAbort.current?.abort();
     const controller = new AbortController();
@@ -204,11 +204,15 @@ function PackEditor({
     setCover({ status: "uploading", progress: 0, name: file.name, size: file.size, path: null });
     try {
       // Covers are shown as they are (the site doesn't resize pictures), so make them small first.
-      file = await shrinkImage(file, { max: COVER_MAX });
+      // A moving GIF goes up as it is and the site makes it smaller afterwards.
+      const prepared = await prepareCover(file);
+      file = prepared.file;
       if (controller.signal.aborted) return;
-      const path = buildPath(producerId, `packs/${packId}`, "cover", file);
+      let path = buildPath(producerId, `packs/${packId}`, "cover", file);
       await uploadSmall("covers", path, file);
-      if (controller.signal.aborted) return;
+      if (prepared.moving) path = await slimMovingCover(path);
+      // Another cover was picked while this one was on its way: don't leave this one behind.
+      if (controller.signal.aborted) return void getSupabaseBrowserClient().storage.from("covers").remove([path]);
       setCover({ status: "done", progress: 1, name: file.name, size: file.size, path });
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -288,7 +292,7 @@ function PackEditor({
             <div className="grid grid-cols-1 gap-3">
               <FileSlot
                 label="Pack cover"
-                hint="Square JPG/PNG/WEBP, at least 1000×1000 px, max 10 MB."
+                hint="Square JPG/PNG/WEBP (at least 1000×1000 px) or a moving GIF, max 10 MB."
                 accept={COVER.accept}
                 icon={<ImagePlus className="h-5 w-5" />}
                 preview={coverSrc ? <Image src={coverSrc} alt="" width={44} height={44} className="h-full w-full object-cover" unoptimized={!!localCover} /> : undefined}

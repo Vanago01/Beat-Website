@@ -19,7 +19,7 @@ import { Segmented } from "@/components/ui/controls";
 import { saveBeat } from "@/actions/beats";
 import { analyzeAudio } from "@/lib/audio-analysis";
 import { buildPath, uploadResumable, uploadSmall, type Bucket } from "@/lib/upload";
-import { COVER_MAX, shrinkImage } from "@/lib/shrink-image";
+import { prepareCover, slimMovingCover } from "@/lib/shrink-image";
 import { coverUrl, previewUrl } from "@/lib/storage";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatDuration } from "@/lib/format";
@@ -32,7 +32,7 @@ import { isPackCover } from "@/lib/storage";
 type Kind = "cover" | "preview" | "mp3" | "wav" | "stems";
 
 const SPEC: Record<Kind, { bucket: Bucket; accept: string; max: number; types: RegExp; label: string }> = {
-  cover: { bucket: "covers", accept: "image/png,image/jpeg,image/webp", max: 10 * 1024 ** 2, types: /\.(png|jpe?g|webp)$/i, label: "Cover artwork" },
+  cover: { bucket: "covers", accept: "image/png,image/jpeg,image/webp,image/gif", max: 10 * 1024 ** 2, types: /\.(png|jpe?g|webp|gif)$/i, label: "Cover artwork" },
   preview: { bucket: "previews", accept: "audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav,.m4a,.ogg", max: 50 * 1024 ** 2, types: /\.(mp3|wav|m4a|ogg|aac)$/i, label: "Preview" },
   mp3: { bucket: "beat-files", accept: "audio/mpeg,.mp3", max: 100 * 1024 ** 2, types: /\.mp3$/i, label: "MP3" },
   wav: { bucket: "beat-files", accept: "audio/wav,audio/x-wav,.wav,.aif,.aiff,.flac", max: 500 * 1024 ** 2, types: /\.(wav|aiff?|flac)$/i, label: "WAV" },
@@ -291,12 +291,19 @@ function BeatEditor({
 
     try {
       // Covers are shown as they are (the site doesn't resize pictures), so make them small first.
-      if (kind === "cover") file = await shrinkImage(file, { max: COVER_MAX });
+      // A moving GIF goes up as it is and the site makes it smaller afterwards.
+      let moving = false;
+      if (kind === "cover") ({ file, moving } = await prepareCover(file));
       if (controller.signal.aborted) return;
-      const path = buildPath(producerId, beatId, kind, file);
+      let path = buildPath(producerId, beatId, kind, file);
       if (kind === "cover") await uploadSmall(spec.bucket, path, file);
       else await uploadResumable(spec.bucket, path, file, (p) => setFiles((prev) => (prev[kind] ? { ...prev, [kind]: { ...prev[kind]!, progress: p } } : prev)), controller.signal);
-      if (controller.signal.aborted) return;
+      if (moving) path = await slimMovingCover(path);
+      // Another cover was picked while this one was on its way: don't leave this one behind.
+      if (controller.signal.aborted) {
+        if (kind === "cover") void getSupabaseBrowserClient().storage.from(spec.bucket).remove([path]);
+        return;
+      }
       setFile(kind, { status: "done", progress: 1, name: file.name, size: file.size, path });
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -414,7 +421,7 @@ function BeatEditor({
           <div className="grid grid-cols-1 gap-3">
             <FileSlot
               label="Cover artwork"
-              hint="Square JPG/PNG/WEBP, at least 1000×1000 px, max 10 MB."
+              hint="Square JPG/PNG/WEBP (at least 1000×1000 px) or a moving GIF, max 10 MB."
               accept={SPEC.cover.accept}
               icon={<ImagePlus className="h-5 w-5" />}
               preview={coverSrc ? <Image src={coverSrc} alt="" width={44} height={44} className="h-full w-full object-cover" unoptimized={!!localCover} /> : undefined}

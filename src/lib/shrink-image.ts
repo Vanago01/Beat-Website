@@ -7,8 +7,8 @@
  * every visitor at full size.
  *
  * Gives back the original file when the browser can't read it, or when it's already small and the
- * smaller copy wouldn't help. A GIF saved with a .png name (which slips past the type check) comes
- * back as a still picture of its first frame.
+ * smaller copy wouldn't help. It keeps only the first frame of a moving picture: covers go through
+ * prepareCover, which leaves moving GIFs and WebPs alone.
  */
 export async function shrinkImage(file: File, { max = 1200, quality = 0.82 }: { max?: number; quality?: number } = {}): Promise<File> {
   let bitmap: ImageBitmap;
@@ -57,3 +57,54 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
 
 /** Longest side of a beat or pack cover: still sharp where it shows biggest (the beat page on a phone with a 3× screen). */
 export const COVER_MAX = 1200;
+
+/**
+ * Whether a picture moves: a GIF or WebP with more than one frame. Reads the file's own bytes,
+ * because names can be wrong (a GIF saved as .png).
+ */
+export async function movingKind(file: File): Promise<"gif" | "webp" | null> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const text = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
+  if (text(0, 4) === "GIF8") {
+    // One Graphic Control Extension (21 F9 04) per frame; a still GIF has at most one.
+    let frames = 0;
+    for (let i = 0; i < bytes.length - 2 && frames < 2; i++) {
+      if (bytes[i] === 0x21 && bytes[i + 1] === 0xf9 && bytes[i + 2] === 0x04) frames++;
+    }
+    return frames > 1 ? "gif" : null;
+  }
+  // An extended WebP ("VP8X") says in its flags whether it's animated.
+  if (text(0, 4) === "RIFF" && text(8, 12) === "WEBP" && text(12, 16) === "VP8X") return bytes[20] & 0x02 ? "webp" : null;
+  return null;
+}
+
+/**
+ * Gets a cover ready to upload. A moving GIF or WebP goes up as it is (shrinking it here would
+ * keep only its first frame) and is made smaller on the server afterwards (slimMovingCover);
+ * any other picture is shrunk here.
+ */
+export async function prepareCover(file: File): Promise<{ file: File; moving: boolean }> {
+  const kind = await movingKind(file).catch(() => null);
+  if (!kind) return { file: await shrinkImage(file, { max: COVER_MAX }), moving: false };
+  const base = file.name.replace(/\.[^.]+$/, "") || "cover";
+  return { file: new File([file], `${base}.${kind}`, { type: `image/${kind}`, lastModified: file.lastModified }), moving: true };
+}
+
+/**
+ * Has the site turn a moving cover that was just uploaded into a much smaller moving WebP (and
+ * remove the original). Gives back the path to use: the new one, or the original if that couldn't
+ * be done (it still works, it's just bigger).
+ */
+export async function slimMovingCover(path: string): Promise<string> {
+  try {
+    const res = await fetch("/api/covers/animated", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ path }),
+    });
+    const data = (await res.json()) as { path?: string };
+    return res.ok && typeof data.path === "string" ? data.path : path;
+  } catch {
+    return path;
+  }
+}

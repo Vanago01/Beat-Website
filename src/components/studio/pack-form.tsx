@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { FileSlot, type FileState } from "./form-parts";
 import { LicenseEditor, suggestPln, suggestUsd } from "./license-editor";
 import { QuickBeatForm } from "./quick-beat-form";
+import { PackPreview, type PreviewProducer } from "./card-preview";
 import { BeatPricesModal, priceSummary, type BeatPrice } from "./beat-prices";
 import { BeatCover } from "@/components/beats/cover";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ import { coverUrl } from "@/lib/storage";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { bpmLabel, formatPrice, keyName } from "@/lib/format";
 import { BEAT_STATUS_LABEL, type BeatStatus, type LicenseDraft, type PriceRates } from "@/lib/constants";
-import { DEFAULT_PACK_LICENSES, PACK_LICENSE_TYPES, PACK_MAX_BEATS, PACK_MIN_BEATS, beatsLabel, type PackLicense } from "@/lib/packs";
+import { DEFAULT_PACK_LICENSES, PACK_LICENSE_TYPES, PACK_MAX_BEATS, PACK_MIN_BEATS, beatsLabel, type PackCardRow, type PackLicense } from "@/lib/packs";
 import { cn } from "@/lib/utils";
 
 /** A beat as the pack editor needs it. */
@@ -89,6 +90,8 @@ interface PackFormProps {
   rates: PriceRates;
   licenseDefaults: unknown;
   canSelfPublish: boolean;
+  /** Whose name the preview card shows. */
+  producer?: PreviewProducer;
 }
 
 /**
@@ -125,6 +128,7 @@ function PackEditor({
   rates,
   licenseDefaults,
   canSelfPublish,
+  producer,
   onSaved,
 }: PackFormProps & {
   /** A new pack was saved. */
@@ -275,6 +279,36 @@ function PackEditor({
   };
 
   const coverSrc = localCover ?? coverUrl(coverPath);
+
+  // The pack as the marketplace will show it, from what's in the form right now.
+  const onSale = licenses.filter((l) => l.enabled);
+  const lowest = (price: "price_eur" | "price_pln" | "price_usd") => (onSale.length ? Math.min(...onSale.map((l) => l[price])) : null);
+  const genreNames = [...new Set(beats.map((b) => genres.find((g) => g.slug === b.genre)?.name).filter((g): g is string => !!g))].sort();
+  const previewPack: PackCardRow = {
+    id: packId,
+    slug: "",
+    title: title.trim() || "Untitled pack",
+    description,
+    cover_path: coverPath,
+    status: pack?.status ?? "draft",
+    is_featured: false,
+    sales_count: 0,
+    rejection_reason: null,
+    published_at: null,
+    created_at: "",
+    producer_id: producerId,
+    producer_username: producer?.username ?? "",
+    producer_name: producer?.name ?? "You",
+    producer_avatar_path: null,
+    producer_verified: producer?.verified ?? false,
+    beats_count: beats.length,
+    available_count: beats.length,
+    available: true,
+    genres: genreNames,
+    min_price_eur: lowest("price_eur"),
+    min_price_pln: lowest("price_pln"),
+    min_price_usd: lowest("price_usd"),
+  };
   const candidates = library.filter((b) => !beatIds.includes(b.id));
 
   return (
@@ -396,7 +430,9 @@ function PackEditor({
         </Card>
       </div>
 
-      <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
+      {/* On a short screen the column scrolls by itself, so Publish is never out of reach. */}
+      <aside className="space-y-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:self-start xl:overflow-y-auto">
+        <PackPreview pack={previewPack} coverSrc={localCover} />
         <Card className="p-5">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink-400">Publishing</p>
           {pack && (

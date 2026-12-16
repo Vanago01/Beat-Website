@@ -7,7 +7,7 @@ import { FileArchive, FileAudio, ImagePlus, Info, Music, Pause, Play, Send, Spar
 import { toast } from "sonner";
 import { FileSlot, MoodPicker, TagInput, TapTempo, type FileState } from "./form-parts";
 import { CollabCard } from "./collaborations";
-import { BeatPreview, type PreviewProducer } from "./beat-preview";
+import { BeatPreview, type PreviewProducer } from "./card-preview";
 import { inviteCollaborator } from "@/actions/collaborations";
 import type { Collaboration } from "@/lib/data/collaborations";
 import { LicenseEditor, suggestUsd } from "./license-editor";

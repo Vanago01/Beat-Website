@@ -8,6 +8,7 @@ import { getPackLibrary } from "@/lib/data/studio-packs";
 import { PackForm } from "@/components/studio/pack-form";
 import { PageSkeleton } from "@/components/account/page-skeleton";
 import { isUuid } from "@/lib/messages";
+import { previewProducer } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Edit beat pack", robots: { index: false } };
 
@@ -24,12 +25,17 @@ async function EditPack({ params }: { params: PageProps<"/dashboard/packs/[id]/e
   const isAdmin = viewer.profile.role === "admin";
   if (!pack || (pack.producer_id !== viewer.id && !isAdmin)) notFound();
 
-  const [{ data: items }, { data: licenses }, genres, settings, library] = await Promise.all([
+  const own = pack.producer_id === viewer.id;
+  const [{ data: items }, { data: licenses }, genres, settings, library, { data: owner }] = await Promise.all([
     supabase.from("beat_pack_items").select("beat_id, position").eq("pack_id", id).order("position"),
     supabase.from("beat_pack_licenses").select("*").eq("pack_id", id).order("sort_order"),
     getGenres(),
     getPlatformSettings(),
     getPackLibrary(pack.producer_id),
+    // An admin editing someone else's pack sees that producer's name on the preview card.
+    own
+      ? Promise.resolve({ data: viewer.profile })
+      : supabase.from("profiles").select("username, display_name, producer_name, is_verified").eq("id", pack.producer_id).maybeSingle(),
   ]);
 
   return (
@@ -43,6 +49,7 @@ async function EditPack({ params }: { params: PageProps<"/dashboard/packs/[id]/e
       rates={{ pln: Number(settings?.eur_to_pln ?? 4.25), usd: Number(settings?.eur_to_usd ?? 1.15) }}
       licenseDefaults={viewer.profile.license_defaults}
       canSelfPublish={isAdmin || !(settings?.require_beat_approval ?? true)}
+      producer={owner ? previewProducer(owner) : undefined}
     />
   );
 }

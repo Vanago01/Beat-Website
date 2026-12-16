@@ -6,6 +6,7 @@ import { getPackLibrary } from "@/lib/data/studio-packs";
 import { PackForm } from "@/components/studio/pack-form";
 import { PageSkeleton } from "@/components/account/page-skeleton";
 import { UploadChooser } from "@/components/studio/studio-switch";
+import { previewProducer } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Upload a beat pack", robots: { index: false } };
 
@@ -20,6 +21,7 @@ async function NewPack() {
       rates={{ pln: Number(settings?.eur_to_pln ?? 4.25), usd: Number(settings?.eur_to_usd ?? 1.15) }}
       licenseDefaults={viewer.profile.license_defaults}
       canSelfPublish={viewer.profile.role === "admin" || !(settings?.require_beat_approval ?? true)}
+      producer={previewProducer(viewer.profile)}
     />
   );
 }

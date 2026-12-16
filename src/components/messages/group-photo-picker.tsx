@@ -31,7 +31,7 @@ export function GroupPhotoPicker({
   };
 
   const upload = async (image: Blob) => {
-    const framed = new File([image], "group.jpg", { type: "image/jpeg" });
+    const framed = new File([image], `group.${image.type === "image/webp" ? "webp" : "jpg"}`, { type: image.type || "image/jpeg" });
     setUploading(true);
     try {
       const path = await uploadSmall("avatars", buildPath(me, "", "group", framed), framed);

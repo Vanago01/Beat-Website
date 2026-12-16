@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CalendarDays, MapPin } from "lucide-react";
 import { getPublicProducer, getPublishedPacks, searchBeatsCached } from "@/lib/data/catalog";
@@ -65,17 +65,20 @@ async function Producer({ params }: { params: PageProps<"/producers/[username]">
   const links = SOCIAL_FIELDS.map((f) => ({ ...f, url: safeUrl(socials[f.key]) })).filter((l) => l.url);
   const banner = p.banner_path ? avatarUrl(p.banner_path) : null;
   const hue = hashString(p.username) % 360;
+  const bannerArt = (
+    <div
+      className="absolute inset-0"
+      style={{ background: `radial-gradient(80% 120% at 20% 0%, hsl(${hue} 70% 50% / 0.55), transparent 60%), radial-gradient(70% 100% at 90% 100%, hsl(${(hue + 70) % 360} 70% 45% / 0.45), transparent 60%), var(--color-ink-900)` }}
+    />
+  );
 
   return (
     <>
       <div className="relative h-56 overflow-hidden md:h-72">
         {banner ? (
-          <Image src={banner} alt="" fill priority sizes="100vw" className="object-cover" />
+          <SafeImage src={banner} alt="" fill priority sizes="100vw" className="object-cover" fallback={bannerArt} />
         ) : (
-          <div
-            className="absolute inset-0"
-            style={{ background: `radial-gradient(80% 120% at 20% 0%, hsl(${hue} 70% 50% / 0.55), transparent 60%), radial-gradient(70% 100% at 90% 100%, hsl(${(hue + 70) % 360} 70% 45% / 0.45), transparent 60%), var(--color-ink-900)` }}
-          />
+          bannerArt
         )}
         <div className="absolute inset-0" style={{ backgroundImage: BANNER_SHADE }} />
       </div>

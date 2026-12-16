@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { BadgeCheck } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { coverUrl } from "@/lib/storage";
@@ -22,7 +22,7 @@ export function ProducerCard({ producer }: { producer: ProducerSummary }) {
           {covers.length ? (
             covers.map((c) => (
               <div key={c} className="relative h-full flex-1">
-                <Image src={coverUrl(c)!} alt="" fill sizes="120px" className="object-cover blur-[2px] saturate-150" />
+                <SafeImage src={coverUrl(c)!} alt="" fill sizes="120px" className="object-cover blur-[2px] saturate-150" />
               </div>
             ))
           ) : (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { ArrowUpRight } from "lucide-react";
 import { coverUrl } from "@/lib/storage";
 import { hashString } from "@/lib/utils";
@@ -37,18 +37,28 @@ export function GenreTiles({ genres }: { genres: GenreStat[] }) {
 function GenreTile({ genre: g, large, className = "" }: { genre: GenreStat; large?: boolean; className?: string }) {
   const art = coverUrl(g.cover_path);
   const hue = hashString(g.slug) % 360;
+  const tileArt = (
+    <div
+      className="absolute inset-0 opacity-80 transition duration-700 group-hover:scale-105"
+      style={{ background: `radial-gradient(90% 90% at 20% 10%, hsl(${hue} 70% 55% / 0.55), transparent 60%), radial-gradient(80% 80% at 90% 100%, hsl(${(hue + 60) % 360} 75% 50% / 0.45), transparent 60%)` }}
+    />
+  );
   return (
     <Link
       href={`/beats?genre=${g.slug}`}
       className={`group relative overflow-hidden rounded-3xl border border-white/[0.07] bg-ink-850 ${className}`}
     >
       {art ? (
-        <Image src={art} alt="" fill sizes={large ? "(max-width: 1024px) 100vw, 40vw" : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"} className="object-cover opacity-60 transition duration-700 group-hover:scale-105 group-hover:opacity-80" />
-      ) : (
-        <div
-          className="absolute inset-0 opacity-80 transition duration-700 group-hover:scale-105"
-          style={{ background: `radial-gradient(90% 90% at 20% 10%, hsl(${hue} 70% 55% / 0.55), transparent 60%), radial-gradient(80% 80% at 90% 100%, hsl(${(hue + 60) % 360} 75% 50% / 0.45), transparent 60%)` }}
+        <SafeImage
+          src={art}
+          alt=""
+          fill
+          sizes={large ? "(max-width: 1024px) 100vw, 40vw" : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"}
+          className="object-cover opacity-60 transition duration-700 group-hover:scale-105 group-hover:opacity-80"
+          fallback={tileArt}
         />
+      ) : (
+        tileArt
       )}
       <div className="absolute inset-0" style={{ backgroundImage: TILE_SHADE }} />
       <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-2 md:inset-x-5 md:bottom-5">

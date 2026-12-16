@@ -72,7 +72,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   const uploadCropped = async (image: Blob) => {
     if (!cropping) return;
     const { kind } = cropping;
-    const file = new File([image], `${kind}.jpg`, { type: "image/jpeg" });
+    const file = new File([image], `${kind}.${image.type === "image/webp" ? "webp" : "jpg"}`, { type: image.type || "image/jpeg" });
     setUploading(kind);
     try {
       const path = await uploadSmall("avatars", buildPath(profile.id, "", kind, file), file);

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { coverUrl } from "@/lib/storage";
 import { cn, hashString } from "@/lib/utils";
 
@@ -27,7 +27,7 @@ export function BeatCover({
   if (src) {
     return (
       <div className={cn("force-dark relative overflow-hidden bg-ink-800", className)}>
-        <Image
+        <SafeImage
           src={src}
           alt={`${title} — cover art`}
           fill
@@ -35,11 +35,17 @@ export function BeatCover({
           priority={priority}
           loading={priority ? undefined : loading}
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
+          // A picture that can't load gets the same artwork as a beat without a cover.
+          fallback={<GeneratedCover title={title} seed={seed} showTitle={showTitle} className="absolute inset-0" />}
         />
       </div>
     );
   }
+  return <GeneratedCover title={title} seed={seed} showTitle={showTitle} className={className} />;
+}
 
+/** Artwork made from the beat's title, for beats without a cover (or whose picture won't load). */
+function GeneratedCover({ title, seed, showTitle, className }: { title: string; seed?: string; showTitle: boolean; className?: string }) {
   const h = hashString(seed ?? title);
   const hue = h % 360;
   const hue2 = (hue + 50 + ((h >> 9) % 90)) % 360;

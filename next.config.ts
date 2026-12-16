@@ -97,9 +97,11 @@ const nextConfig: NextConfig = {
         ]
       : [],
     dangerouslyAllowLocalIP: isLocalSupabase,
-    // Proxied media is same-origin; skip the optimiser in that mode.
-    unoptimized: Boolean(supabaseProxyTarget),
-    qualities: [75, 90],
+    // Pictures load straight from storage. Vercel's resizing service is metered: once the free
+    // plan's monthly allowance ran out it refused every picture it hadn't resized before, so new
+    // beat covers showed as broken. Covers are made small in the browser before upload instead
+    // (src/lib/shrink-image.ts), so serving them as they are stays fast.
+    unoptimized: true,
   },
   // Preview proxy only: let large WAV/stems uploads pass through without truncation.
   ...(supabaseProxyTarget ? { experimental: { proxyClientMaxBodySize: "600mb" } } : {}),

@@ -3,11 +3,11 @@ import Link from "next/link";
 import { env } from "@/lib/env";
 import { cn } from "@/lib/utils";
 
-/** The VBEATS app icon: a white "V" with an orbit and a note on a black tile (public/brand/logo-512.png). */
+/** The VBEATS app icon: a white "V" with an orbit and a note on a black tile (public/brand/logo-128.png; logo-512.png is the full-size original). */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <Image
-      src="/brand/logo-512.png"
+      src="/brand/logo-128.png"
       alt=""
       aria-hidden
       width={64}

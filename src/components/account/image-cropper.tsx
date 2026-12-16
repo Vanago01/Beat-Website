@@ -202,7 +202,9 @@ export function ImageCropper({
       const left = frame.w / 2 + offset.x - (image.naturalWidth * scale) / 2;
       const top = frame.h / 2 + offset.y - (image.naturalHeight * scale) / 2;
       ctx.drawImage(image, -left / scale, -top / scale, frame.w / scale, frame.h / scale, 0, 0, outW, outH);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      // WebP is about half the size of JPEG (pictures are shown as they are); older Safari can't make it.
+      let blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
+      if (!blob || blob.type !== "image/webp") blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
       if (!blob) throw new Error("Your browser couldn't prepare the image.");
       await onConfirm(blob);
     } catch (err) {

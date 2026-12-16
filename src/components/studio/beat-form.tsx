@@ -19,6 +19,7 @@ import { Segmented } from "@/components/ui/controls";
 import { saveBeat } from "@/actions/beats";
 import { analyzeAudio } from "@/lib/audio-analysis";
 import { buildPath, uploadResumable, uploadSmall, type Bucket } from "@/lib/upload";
+import { COVER_MAX, shrinkImage } from "@/lib/shrink-image";
 import { coverUrl, previewUrl } from "@/lib/storage";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatDuration } from "@/lib/format";
@@ -288,8 +289,11 @@ function BeatEditor({
         .finally(() => setAnalyzing(false));
     }
 
-    const path = buildPath(producerId, beatId, kind, file);
     try {
+      // Covers are shown as they are (the site doesn't resize pictures), so make them small first.
+      if (kind === "cover") file = await shrinkImage(file, { max: COVER_MAX });
+      if (controller.signal.aborted) return;
+      const path = buildPath(producerId, beatId, kind, file);
       if (kind === "cover") await uploadSmall(spec.bucket, path, file);
       else await uploadResumable(spec.bucket, path, file, (p) => setFiles((prev) => (prev[kind] ? { ...prev, [kind]: { ...prev[kind]!, progress: p } } : prev)), controller.signal);
       if (controller.signal.aborted) return;

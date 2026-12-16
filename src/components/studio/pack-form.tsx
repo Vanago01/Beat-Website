@@ -16,6 +16,7 @@ import { Badge, Card } from "@/components/ui/misc";
 import { Modal } from "@/components/ui/overlay";
 import { savePack } from "@/actions/packs";
 import { buildPath, uploadSmall } from "@/lib/upload";
+import { COVER_MAX, shrinkImage } from "@/lib/shrink-image";
 import { coverUrl } from "@/lib/storage";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { bpmLabel, formatPrice, keyName } from "@/lib/format";
@@ -201,8 +202,11 @@ function PackEditor({
     if (cover?.path && !cover.existing) void getSupabaseBrowserClient().storage.from("covers").remove([cover.path]);
     setLocalCover(URL.createObjectURL(file));
     setCover({ status: "uploading", progress: 0, name: file.name, size: file.size, path: null });
-    const path = buildPath(producerId, `packs/${packId}`, "cover", file);
     try {
+      // Covers are shown as they are (the site doesn't resize pictures), so make them small first.
+      file = await shrinkImage(file, { max: COVER_MAX });
+      if (controller.signal.aborted) return;
+      const path = buildPath(producerId, `packs/${packId}`, "cover", file);
       await uploadSmall("covers", path, file);
       if (controller.signal.aborted) return;
       setCover({ status: "done", progress: 1, name: file.name, size: file.size, path });

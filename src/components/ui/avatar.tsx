@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SafeImage } from "@/components/ui/safe-image";
 import { avatarUrl } from "@/lib/storage";
 import { cn, hashString } from "@/lib/utils";
 
@@ -49,7 +49,19 @@ export function Avatar({
       }}
     >
       {src ? (
-        <Image src={src} alt={name} fill sizes={`${size * 2}px`} className="object-cover" />
+        <SafeImage
+          src={src}
+          alt={name}
+          fill
+          sizes={`${size * 2}px`}
+          className="object-cover"
+          // A picture that can't load shows the initials, as when there's no picture.
+          fallback={
+            <span className="absolute inset-0 grid place-items-center" style={{ backgroundImage: `linear-gradient(135deg, ${a}, ${b})` }} role="img" aria-label={name}>
+              <span aria-hidden>{initials}</span>
+            </span>
+          }
+        />
       ) : (
         <span aria-hidden>{initials}</span>
       )}

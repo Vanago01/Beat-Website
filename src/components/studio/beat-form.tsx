@@ -7,6 +7,7 @@ import { FileArchive, FileAudio, ImagePlus, Info, Music, Pause, Play, Send, Spar
 import { toast } from "sonner";
 import { FileSlot, MoodPicker, TagInput, TapTempo, type FileState } from "./form-parts";
 import { CollabCard } from "./collaborations";
+import { BeatPreview, type PreviewProducer } from "./beat-preview";
 import { inviteCollaborator } from "@/actions/collaborations";
 import type { Collaboration } from "@/lib/data/collaborations";
 import { LicenseEditor, suggestUsd } from "./license-editor";
@@ -26,7 +27,7 @@ import { formatDuration } from "@/lib/format";
 import { FIRST_BEAT_MAX_BAR, FIRST_BEAT_MAX_SECONDS, START_AFTER_BARS, firstBeatAt, silenceBefore, startPoint } from "@/lib/quick-search";
 import { usePlayer } from "@/stores/player";
 import { BPM_MAX, BPM_MIN, DEFAULT_LICENSES, LICENSE_ORDER, NOTE_NAMES, UNTITLED_BEAT, type LicenseDraft, type PriceRates } from "@/lib/constants";
-import type { BeatLicense, BeatRow } from "@/lib/types";
+import type { BeatCard, BeatLicense, BeatRow } from "@/lib/types";
 import { isPackCover } from "@/lib/storage";
 
 type Kind = "cover" | "preview" | "mp3" | "wav" | "stems";
@@ -88,6 +89,8 @@ export interface BeatFormProps {
   /** Show the Collaboration card (the producer's own beats). */
   showCollaboration?: boolean;
   collaboration?: Collaboration | null;
+  /** Whose name the preview card shows. */
+  producer?: PreviewProducer;
 }
 
 /**
@@ -140,6 +143,7 @@ function BeatEditor({
   returnTo,
   showCollaboration,
   collaboration,
+  producer,
   onSaved,
 }: BeatFormProps & {
   /** A new beat was saved: with the licenses if they were saved as the producer's defaults. */
@@ -412,6 +416,52 @@ function BeatEditor({
 
   const coverSrc = localCover ?? coverUrl(files.cover?.path);
 
+  // The beat as the marketplace will show it, from what's in the form right now.
+  const onSale = licenses.filter((l) => l.enabled);
+  const lowest = (price: "price_eur" | "price_pln" | "price_usd") => (onSale.length ? Math.min(...onSale.map((l) => l[price])) : null);
+  const accepted = collaboration?.status === "accepted" ? collaboration.other : null;
+  const previewBeat: BeatCard = {
+    id: beatId,
+    slug: beat?.slug ?? "",
+    title: title.trim() || UNTITLED_BEAT,
+    genre,
+    genre_name: genres.find((g) => g.slug === genre)?.name ?? null,
+    moods,
+    tags,
+    // No tempo yet shows as "— BPM".
+    bpm: tempo as number,
+    key_note: keyNote,
+    key_mode: keyMode,
+    key_group: 0,
+    cover_path: files.cover?.path ?? null,
+    preview_path: files.preview?.path ?? null,
+    duration_seconds: duration,
+    waveform,
+    status: beat?.status ?? "draft",
+    is_featured: beat?.is_featured ?? false,
+    featured_at: null,
+    plays_count: 0,
+    favorites_count: 0,
+    sales_count: 0,
+    rating_avg: null,
+    rating_count: 0,
+    min_price_eur: lowest("price_eur"),
+    min_price_pln: lowest("price_pln"),
+    min_price_usd: lowest("price_usd"),
+    has_free: onSale.some((l) => l.type === "free"),
+    has_exclusive: onSale.some((l) => l.type === "exclusive"),
+    exclusive_sold_at: beat?.exclusive_sold_at ?? null,
+    published_at: null,
+    created_at: "",
+    producer_id: producerId,
+    producer_username: producer?.username ?? "",
+    producer_name: producer?.name ?? "You",
+    producer_avatar_path: null,
+    producer_verified: producer?.verified ?? false,
+    collaborator_username: accepted?.username ?? null,
+    collaborator_name: accepted?.name ?? null,
+  };
+
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-6">
@@ -576,7 +626,9 @@ function BeatEditor({
         </Card>
       </div>
 
-      <aside className="space-y-4 xl:sticky xl:top-24 xl:self-start">
+      {/* On a short screen the column scrolls by itself, so Publish is never out of reach. */}
+      <aside className="space-y-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:self-start xl:overflow-y-auto">
+        <BeatPreview beat={previewBeat} coverSrc={localCover} />
         <Card className="p-5">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink-400">Publishing</p>
           <p className="mt-2 text-sm text-ink-200">

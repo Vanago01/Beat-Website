@@ -18,12 +18,18 @@ import { easedFade } from "@/lib/eased-gradient";
 // Darkens the bottom (for the title) and a little of the top (for the badges), with eased fades.
 const COVER_SHADE = `${easedFade("to top", "#000", 0.7, 0, 50)}, ${easedFade("to bottom", "#000", 0.25, 0, 50)}`;
 
-export function BeatMeta({ beat, className }: { beat: Pick<BeatCardType, "genre_name" | "genre" | "bpm" | "key_note" | "key_mode">; className?: string }) {
+export function BeatMeta({
+  beat,
+  className,
+}: {
+  beat: Pick<BeatCardType, "genre_name" | "genre" | "key_note" | "key_mode"> & { bpm: number | null };
+  className?: string;
+}) {
   return (
     <div className={cn("flex min-w-0 items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-ink-300", className)}>
-      <span className="truncate">{beat.genre_name ?? beat.genre}</span>
+      <span className="truncate">{beat.genre_name || beat.genre || "—"}</span>
       <span className="text-ink-500">/</span>
-      <span className="whitespace-nowrap">{beat.bpm} BPM</span>
+      <span className="whitespace-nowrap">{beat.bpm ?? "—"} BPM</span>
       <span className="text-ink-500">/</span>
       <span className="whitespace-nowrap normal-case">{keyName(beat.key_note, beat.key_mode)}</span>
     </div>
@@ -35,11 +41,17 @@ export function BeatCard({
   queue,
   priority,
   className,
+  coverSrc,
+  prefetch,
 }: {
   beat: BeatCardType;
   queue?: BeatCardType[];
   priority?: boolean;
   className?: string;
+  /** A picture to show in place of the stored cover (the upload form's preview). */
+  coverSrc?: string | null;
+  /** `false`: don't load the beat's and producer's pages ahead of a tap (the upload form's preview). */
+  prefetch?: false;
 }) {
   const openLicenses = useLicenseModal((s) => s.openFor);
   const active = usePlayer((s) => s.current?.id === beat.id);
@@ -60,8 +72,8 @@ export function BeatCard({
             : "border-white/[0.06] group-hover:border-white/[0.14] group-hover:shadow-[0_24px_60px_-30px_color-mix(in_oklab,var(--color-shadow)_90%,transparent)]",
         )}
       >
-        <Link href={`/beats/${beat.slug}`} className="absolute inset-0" aria-label={`${beat.title} by ${beat.producer_name}${beat.collaborator_name ? ` & ${beat.collaborator_name}` : ""}`}>
-          <BeatCover path={beat.cover_path} title={beat.title} seed={beat.id} priority={priority} className="h-full w-full" />
+        <Link href={`/beats/${beat.slug}`} prefetch={prefetch} className="absolute inset-0" aria-label={`${beat.title} by ${beat.producer_name}${beat.collaborator_name ? ` & ${beat.collaborator_name}` : ""}`}>
+          <BeatCover path={beat.cover_path} src={coverSrc} title={beat.title} seed={beat.id} priority={priority} className="h-full w-full" />
           <span style={{ backgroundImage: COVER_SHADE }} className="absolute inset-0 opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
         </Link>
 
@@ -96,7 +108,7 @@ export function BeatCard({
 
       <div className="mt-3.5 px-0.5">
         <div className="flex items-start justify-between gap-3">
-          <Link href={`/beats/${beat.slug}`} className="flex min-w-0 items-center gap-2">
+          <Link href={`/beats/${beat.slug}`} prefetch={prefetch} className="flex min-w-0 items-center gap-2">
             <NowPlayingBars beatId={beat.id} />
             <h3 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-ink-50 transition-colors hover:text-white">
               {beat.title}
@@ -110,14 +122,14 @@ export function BeatCard({
           />
         </div>
         <p className="mt-0.5 flex min-w-0 max-w-full items-center gap-1 text-[13px] text-ink-300">
-          <Link href={`/producers/${beat.producer_username}`} className="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-ink-50">
+          <Link href={`/producers/${beat.producer_username}`} prefetch={prefetch} className="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-ink-50">
             <span className="truncate">{beat.producer_name}</span>
             {beat.producer_verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-accent-400" />}
           </Link>
           {beat.collaborator_username && (
             <>
               <span className="shrink-0 text-ink-500">&amp;</span>
-              <Link href={`/producers/${beat.collaborator_username}`} className="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-ink-50">
+              <Link href={`/producers/${beat.collaborator_username}`} prefetch={prefetch} className="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-ink-50">
                 <span className="truncate">{beat.collaborator_name}</span>
                 {beat.collaborator_verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-accent-400" />}
               </Link>

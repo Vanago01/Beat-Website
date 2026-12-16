@@ -7,6 +7,7 @@ import { getGenres, getPlatformSettings } from "@/lib/data/catalog";
 import { BeatForm } from "@/components/studio/beat-form";
 import { PageSkeleton } from "@/components/account/page-skeleton";
 import { getMyCollaborations } from "@/lib/data/collaborations";
+import { previewProducer } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Edit beat", robots: { index: false } };
 
@@ -26,6 +27,10 @@ async function EditBeat({ params }: { params: PageProps<"/dashboard/beats/[id]/e
   if (!beat || (beat.producer_id !== viewer.id && !isAdmin)) notFound();
   const own = beat.producer_id === viewer.id;
   const collaboration = own ? ((await getMyCollaborations()).find((c) => c.role === "owner" && c.beat.id === beat.id) ?? null) : null;
+  // An admin editing someone else's beat sees that producer's name on the preview card.
+  const owner = own
+    ? viewer.profile
+    : (await supabase.from("profiles").select("username, display_name, producer_name, is_verified").eq("id", beat.producer_id).maybeSingle()).data;
 
   return (
     <BeatForm
@@ -39,6 +44,7 @@ async function EditBeat({ params }: { params: PageProps<"/dashboard/beats/[id]/e
       returnTo={isAdmin && beat.producer_id !== viewer.id ? "/admin/beats" : "/dashboard/beats"}
       showCollaboration={own}
       collaboration={collaboration}
+      producer={owner ? previewProducer(owner) : undefined}
     />
   );
 }

@@ -106,3 +106,8 @@ export function toMinorUnits(value: string | number) {
 export function fromMinorUnits(minor: number) {
   return (minor / 100).toFixed(2);
 }
+
+/** A producer's name as the marketplace shows it (as the `beat_cards` view works it out). */
+export function previewProducer(p: { username: string; display_name: string | null; producer_name: string | null; is_verified: boolean }) {
+  return { username: p.username, name: p.producer_name || p.display_name || p.username, verified: p.is_verified };
+}

@@ -5,6 +5,7 @@ import { cn, hashString } from "@/lib/utils";
 /** Beat artwork with a generative fallback for beats without a cover. */
 export function BeatCover({
   path,
+  src: picked,
   title,
   seed,
   sizes = "(max-width: 768px) 50vw, 280px",
@@ -14,6 +15,8 @@ export function BeatCover({
   showTitle = true,
 }: {
   path?: string | null;
+  /** A picture to show in place of the stored one (a cover still being uploaded). */
+  src?: string | null;
   title: string;
   seed?: string;
   sizes?: string;
@@ -23,7 +26,7 @@ export function BeatCover({
   className?: string;
   showTitle?: boolean;
 }) {
-  const src = coverUrl(path);
+  const src = picked || coverUrl(path);
   if (src) {
     return (
       <div className={cn("force-dark relative overflow-hidden bg-ink-800", className)}>

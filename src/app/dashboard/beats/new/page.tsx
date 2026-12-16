@@ -5,6 +5,7 @@ import { getGenres, getPlatformSettings } from "@/lib/data/catalog";
 import { BeatForm } from "@/components/studio/beat-form";
 import { PageSkeleton } from "@/components/account/page-skeleton";
 import { UploadChooser } from "@/components/studio/studio-switch";
+import { previewProducer } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Upload", robots: { index: false } };
 
@@ -22,6 +23,7 @@ async function NewBeat() {
       licenseDefaults={viewer.profile.license_defaults}
       returnTo="/dashboard/beats"
       showCollaboration
+      producer={previewProducer(viewer.profile)}
     />
   );
 }

@@ -49,6 +49,17 @@ export interface PluginListing {
 }
 
 export const PLUGIN_CATALOG = {
+  nebula: {
+    name: "NEBULA",
+    category: "Vocal mixing",
+    formats: "VST3 · AU · Windows & Mac",
+    price: null,
+    image: "/plugins/nebula/card.webp",
+    imageSize: { width: 1920, height: 1179 },
+    tagline: "A vocal chain built for your song",
+    color: "#5aa9ff",
+    badge: "New",
+  },
   voicesynth: {
     name: "VoiceSynth",
     category: "Voice to instrument",

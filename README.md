@@ -217,9 +217,9 @@ Even if a webhook is delayed, the checkout success page verifies the session wit
 
 Create a [Resend](https://resend.com) API key, verify your sending domain, and set `RESEND_API_KEY` and `EMAIL_FROM` (e.g. `VBEATS <orders@yourdomain.com>`). Without them the app runs normally and logs emails instead of sending them. Emails sent: order confirmation (buyer), new sale (seller), beat approved / rejected (seller).
 
-### 5. Plug-in downloads (DLAY, VOXSHIMMER, VoiceSynth)
+### 5. Plug-in downloads (DLAY, VOXSHIMMER, VoiceSynth, NEBULA)
 
-Each plug-in page offers whatever installers it finds in its folder of the private `plugin-files` bucket (created by migration 15): `dlay` for DLAY, `voxshimmer` for VOXSHIMMER (`VOXSHIMMER-<version>-Windows.zip`, `VOXSHIMMER-<version>-macOS.zip`), `voicesynth` for VoiceSynth (`VoiceSynth-<version>-Windows.zip`, `VoiceSynth-<version>-macOS.zip`). The steps are the same for all of them; for DLAY, to publish a version:
+Each plug-in page offers whatever installers it finds in its folder of the private `plugin-files` bucket (created by migration 15): `dlay` for DLAY, `voxshimmer` for VOXSHIMMER (`VOXSHIMMER-<version>-Windows.zip`, `VOXSHIMMER-<version>-macOS.zip`), `voicesynth` for VoiceSynth (`VoiceSynth-<version>-Windows.zip`, `VoiceSynth-<version>-macOS.zip`), `nebula` for NEBULA (`NEBULA-<version>-Windows.zip`, `NEBULA-<version>-macOS.zip`). The steps are the same for all of them; for DLAY, to publish a version:
 
 1. Supabase dashboard → **Storage** → `plugin-files` → open the folder `dlay` (create it the first time).
 2. Upload the two archives as the plug-in's build names them: `DLAY-<version>-Windows.zip` and `DLAY-<version>-macOS.zip`. The name tells the site which system and version a file is, so don't rename them (a ` (1)` added by the browser is fine). It also tells the site whose installer a file is: one that carries another plug-in's name (`VOXSHIMMER-…` uploaded into `voicesynth`, say) is ignored, and a plug-in that costs money offers only files that carry its own name. A file put in the wrong folder shows as “Coming soon”, never as the wrong plug-in; the server's log names it.

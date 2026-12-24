@@ -9,13 +9,14 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/account/page-skeleton";
-import { formatDate, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { PLUGIN_LIST, pluginHref, type PluginListItem } from "@/lib/plugin-catalog";
 import { compareVersions, PLATFORM_LABEL, PLUGIN_PLATFORMS, type PluginDownloadInfo, type PluginPlatform } from "@/lib/plugin-files";
 import { getPluginDownloads } from "@/lib/plugins";
 import { canDownloadPlugin, isMissingPurchasesTable } from "@/lib/plugin-purchases";
 import { cn } from "@/lib/utils";
 import type { Currency } from "@/lib/constants";
+import { LocalTime } from "@/components/ui/local-time";
 
 export const metadata: Metadata = { title: "Plug-ins", robots: { index: false } };
 
@@ -112,7 +113,7 @@ function PlatformLine({
         <p className="mt-0.5 text-xs text-ink-400">
           {mine ? (
             <>
-              You downloaded <span className="font-mono text-ink-200">{mine.version ?? "an earlier version"}</span> on {formatDate(mine.at)}
+              You downloaded <span className="font-mono text-ink-200">{mine.version ?? "an earlier version"}</span> on <LocalTime value={mine.at} />
             </>
           ) : (
             "Not downloaded with this account yet"
@@ -250,7 +251,7 @@ async function PluginsList() {
                 <dl className="mt-1 divide-y divide-white/[0.05]">
                   {refunded && purchase ? (
                     <Row label="Status">
-                      Refunded{purchase.refunded_at ? ` on ${formatDate(purchase.refunded_at)}` : ""}: the licence ended with the refund.
+                      Refunded{purchase.refunded_at ? <> on <LocalTime value={purchase.refunded_at} /></> : ""}: the licence ended with the refund.
                     </Row>
                   ) : licensed ? (
                     <>
@@ -266,7 +267,7 @@ async function PluginsList() {
                       </Row>
                       {bought && purchase && (
                         <Row label="Bought on">
-                          {formatDate(purchase.paid_at ?? purchase.created_at)} ·{" "}
+                          <LocalTime value={purchase.paid_at ?? purchase.created_at} /> ·{" "}
                           <span className="tabular-nums">{formatPrice(purchase.amount, purchase.currency, { exact: true })}</span>
                         </Row>
                       )}

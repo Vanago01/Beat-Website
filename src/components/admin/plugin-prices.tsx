@@ -13,6 +13,7 @@ import { CURRENCIES, type Currency } from "@/lib/constants";
 import { discountPercent, type PluginPrices, type PluginSlug } from "@/lib/plugin-catalog";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { LocalTime } from "@/components/ui/local-time";
 
 type Amounts = Record<Currency, string>;
 
@@ -27,7 +28,6 @@ export interface PluginPriceFormProps {
   disabled: boolean;
 }
 
-const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
 
 const MIN_LABEL: Record<Currency, string> = { eur: "€0.50", pln: "2 zł", usd: "$0.50" };
 
@@ -185,7 +185,7 @@ export function PluginPriceForm({ plugin, start, status, updatedAt, disabled }: 
           {status.label}
           {status.until && (
             // on this computer's calendar, like the date field below
-            <span suppressHydrationWarning> until {dayFmt.format(new Date(status.until))}</span>
+            <span> until <LocalTime value={status.until} show="day-month" /></span>
           )}
         </Badge>
       </div>
@@ -302,7 +302,7 @@ export function PluginPriceForm({ plugin, start, status, updatedAt, disabled }: 
         <Button onClick={save} loading={pending} disabled={disabled}>
           Save {plugin.name}
         </Button>
-        {updatedAt && <p className="text-xs text-ink-400">Last changed {updatedAt}</p>}
+        {updatedAt && <p className="text-xs text-ink-400">Last changed <LocalTime value={updatedAt} show="datetime" /></p>}
       </div>
     </Card>
   );

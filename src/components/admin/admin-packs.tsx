@@ -12,8 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/overlay";
 import { BEAT_STATUS_LABEL, type BeatStatus } from "@/lib/constants";
-import { formatDate, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { beatsLabel, packHref, type PackCardRow } from "@/lib/packs";
+import { LocalTime } from "@/components/ui/local-time";
 
 export interface AdminPack extends PackCardRow {
   beats: { id: string; title: string; slug: string; status: BeatStatus }[];
@@ -53,7 +54,7 @@ export function AdminPacks({ packs }: { packs: AdminPack[] }) {
                   </p>
                   <p className="mt-0.5 text-sm text-ink-300">
                     by @{p.producer_username} · {beatsLabel(p.beats_count ?? 0)}
-                    {p.min_price_eur != null && <> · from {formatPrice(p.min_price_eur, "eur")}</>} · created {formatDate(p.created_at)}
+                    {p.min_price_eur != null && <> · from {formatPrice(p.min_price_eur, "eur")}</>} · created <LocalTime value={p.created_at} />
                   </p>
                   {p.description && <p className="mt-2 line-clamp-3 text-sm text-ink-200">{p.description}</p>}
                   <ul className="mt-3 flex flex-wrap gap-1.5">

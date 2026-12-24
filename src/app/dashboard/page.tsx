@@ -10,8 +10,9 @@ import { BeatCover } from "@/components/beats/cover";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/account/page-skeleton";
-import { formatAmounts, formatCompact, formatDate, formatPrice } from "@/lib/format";
+import { formatAmounts, formatCompact, formatPrice } from "@/lib/format";
 import { BEAT_STATUS_LABEL, type BeatStatus, type Currency } from "@/lib/constants";
+import { LocalTime } from "@/components/ui/local-time";
 
 export const metadata: Metadata = { title: "Producer studio", robots: { index: false } };
 
@@ -127,7 +128,7 @@ async function Overview() {
                 <li key={s.id} className="flex items-center justify-between gap-4 py-3 text-sm">
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{s.beat_title}</span>
-                    <span className="block truncate text-xs text-ink-400">{s.license_name} · @{s.buyer_username ?? "buyer"} · {formatDate(s.created_at)}</span>
+                    <span className="block truncate text-xs text-ink-400">{s.license_name} · @{s.buyer_username ?? "buyer"} · <LocalTime value={s.created_at} /></span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block font-semibold tabular-nums">{s.price === 0 ? "Free" : formatPrice(s.seller_amount, s.currency, { exact: true })}</span>

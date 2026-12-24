@@ -20,6 +20,7 @@ import {
 } from "@/lib/comments";
 import { formatDateTime, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useTimeZone } from "@/components/ui/local-time";
 
 /** The site was updated while the page was open: its server actions changed. */
 function handleStaleAction(err: unknown) {
@@ -130,6 +131,8 @@ function CommentItem({
   onReply: () => void;
   onDelete: () => void;
 }) {
+  // The full date and time on hover, on the viewer's own clock.
+  const zone = useTimeZone();
   const name = commentAuthorName(c.author);
   // "@name" in front of a reply that answers someone other than the thread's first comment.
   const mention = isReply && c.reply_to && c.reply_to_user_id !== threadAuthorId && c.reply_to_user_id !== c.user_id ? c.reply_to.username : null;
@@ -163,7 +166,7 @@ function CommentItem({
           {c.user_id === producerId && (
             <span className="rounded-full border border-white/10 bg-white/[0.06] px-2 py-px text-[10.5px] font-medium text-ink-200">Producer</span>
           )}
-          <time dateTime={c.created_at} title={formatDateTime(c.created_at)} className="text-xs text-ink-400" suppressHydrationWarning>
+          <time dateTime={c.created_at} title={zone ? formatDateTime(c.created_at, zone) : undefined} className="text-xs text-ink-400" suppressHydrationWarning>
             {timeAgo(c.created_at)}
           </time>
         </p>

@@ -14,12 +14,13 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { deleteReview, submitReview } from "@/actions/reviews";
 import { toPlayerBeat, usePlayer } from "@/stores/player";
-import { formatDate, formatDuration } from "@/lib/format";
+import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { BeatCard, BeatLicense } from "@/lib/types";
 import type { LicenseType } from "@/lib/constants";
 import type { PublicReview } from "@/lib/data/catalog";
 import { SendBeatButton } from "@/components/messages/beat-share";
+import { LocalTime } from "@/components/ui/local-time";
 
 export function BeatHeroPlayer({ beat, queue }: { beat: BeatCard; queue: BeatCard[] }) {
   const play = usePlayer((s) => s.play);
@@ -255,7 +256,7 @@ export function ReviewsSection({ beatId, initial, ratingAvg, ratingCount }: { be
                   <Avatar path={r.author?.avatar_path} name={name} size={36} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">{name}</p>
-                    <p className="text-xs text-ink-400">Verified buyer · {formatDate(r.created_at)}</p>
+                    <p className="text-xs text-ink-400">Verified buyer · <LocalTime value={r.created_at} /></p>
                   </div>
                   <Stars value={r.rating} size="sm" />
                 </div>

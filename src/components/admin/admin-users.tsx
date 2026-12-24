@@ -16,8 +16,8 @@ const ROLE_OPTIONS = [
 ];
 import { Switch } from "@/components/ui/controls";
 import { setUserRole, toggleUserFlag } from "@/actions/admin";
-import { formatDate } from "@/lib/format";
 import type { UserRole } from "@/lib/constants";
+import { LocalTime } from "@/components/ui/local-time";
 
 export interface AdminUser {
   id: string;
@@ -84,7 +84,7 @@ export function AdminUsers({ users, currentUserId }: { users: AdminUser[]; curre
                     </div>
                   </div>
                 </td>
-                <td className="whitespace-nowrap px-3 py-3 text-ink-300">{formatDate(u.created_at)}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-ink-300"><LocalTime value={u.created_at} /></td>
                 <td className="px-3 py-3 text-right tabular-nums">{u.beats_count}</td>
                 <td className="px-3 py-3 text-right tabular-nums">{u.purchases_count}</td>
                 <td className="px-3 py-3">

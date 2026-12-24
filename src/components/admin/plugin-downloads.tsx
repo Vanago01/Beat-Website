@@ -3,9 +3,9 @@ import { Download } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
-import { formatDateTime } from "@/lib/format";
 import { PLATFORM_LABEL, isPluginPlatform } from "@/lib/plugin-files";
 import { PLUGIN_CATALOG, type PluginSlug } from "@/lib/plugin-catalog";
+import { LocalTime } from "@/components/ui/local-time";
 
 const PAGE = 50;
 
@@ -80,7 +80,7 @@ export async function PluginDownloadList({ page }: { page: number }) {
                   <tr key={d.id} className="align-top">
                     <td className="px-5 py-3">
                       <p className="font-mono text-xs">#P{d.download_number}</p>
-                      <p className="text-xs text-ink-400">{formatDateTime(d.created_at)}</p>
+                      <p className="text-xs text-ink-400"><LocalTime value={d.created_at} show="datetime" /></p>
                     </td>
                     <td className="px-3 py-3">
                       {member ? (

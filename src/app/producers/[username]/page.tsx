@@ -13,12 +13,13 @@ import { OwnProfileLink } from "@/components/home/own-profile-link";
 import { MessageButton } from "@/components/messages/message-button";
 import { FollowButton, FollowStats } from "@/components/profile/follow";
 import { avatarUrl } from "@/lib/storage";
-import { formatCompact, formatDate } from "@/lib/format";
+import { formatCompact } from "@/lib/format";
 import { SOCIAL_FIELDS, type SocialKey } from "@/lib/constants";
 import { hashString } from "@/lib/utils";
 import { isSellerRole } from "@/lib/auth";
 import { SHARE_IMAGE } from "@/lib/share-image";
 import { easedFade } from "@/lib/eased-gradient";
+import { LocalTime } from "@/components/ui/local-time";
 
 // The banner eases into the page colour at the bottom.
 const BANNER_SHADE = easedFade("to top", "var(--color-ink-950)");
@@ -99,7 +100,7 @@ async function Producer({ params }: { params: PageProps<"/producers/[username]">
                   </span>
                 )}
                 <span className="flex items-center gap-1">
-                  <CalendarDays className="h-3.5 w-3.5" /> Joined {formatDate(p.created_at)}
+                  <CalendarDays className="h-3.5 w-3.5" /> Joined <LocalTime value={p.created_at} />
                 </span>
               </p>
             </div>

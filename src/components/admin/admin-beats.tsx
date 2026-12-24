@@ -15,7 +15,8 @@ import { moderateBeat, toggleBeatFlag } from "@/actions/admin";
 import { deleteBeat } from "@/actions/beats";
 import { usePlayer } from "@/stores/player";
 import { BEAT_STATUS_LABEL, type BeatStatus } from "@/lib/constants";
-import { bpmLabel, formatCompact, formatDateTime, keyName } from "@/lib/format";
+import { bpmLabel, formatCompact, keyName } from "@/lib/format";
+import { LocalTime } from "@/components/ui/local-time";
 
 export interface AdminBeat {
   id: string;
@@ -119,7 +120,7 @@ export function AdminBeats({ beats }: { beats: AdminBeat[] }) {
                     · {b.genre ?? "No genre yet"} · {bpmLabel(b.bpm)} · {keyName(b.key_note, b.key_mode)}
                   </p>
                   <p className="mt-0.5 font-mono text-[11px] text-ink-500">
-                    {b.status === "pending" && b.submitted_at ? `Submitted ${formatDateTime(b.submitted_at)}` : `Created ${formatDateTime(b.created_at)}`} · {formatCompact(b.plays_count)} plays · {formatCompact(b.sales_count)} sales
+                    {b.status === "pending" && b.submitted_at ? <>Submitted <LocalTime value={b.submitted_at} show="datetime" /></> : <>Created <LocalTime value={b.created_at} show="datetime" /></>} · {formatCompact(b.plays_count)} plays · {formatCompact(b.sales_count)} sales
                   </p>
                   {b.rejection_reason && b.status === "rejected" && <p className="mt-1 text-xs text-danger">Rejected: {b.rejection_reason}</p>}
                 </div>

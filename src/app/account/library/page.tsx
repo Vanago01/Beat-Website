@@ -8,10 +8,11 @@ import { BeatCover } from "@/components/beats/cover";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/account/page-skeleton";
-import { formatDate, keyName } from "@/lib/format";
+import { keyName } from "@/lib/format";
 import { licenseHref } from "@/lib/license-links";
 import { cn } from "@/lib/utils";
 import type { LicenseSnapshot } from "@/lib/types";
+import { LocalTime } from "@/components/ui/local-time";
 
 export const metadata: Metadata = { title: "Purchased beats", robots: { index: false } };
 
@@ -73,7 +74,7 @@ async function LibraryList({ highlight }: { highlight?: string }) {
                     </Link>
                   )}
                   <span className="font-mono text-[11px] text-ink-400">{p.license_number}</span>
-                  <span className="text-[11px] text-ink-400">· {formatDate(p.created_at)}</span>
+                  <span className="text-[11px] text-ink-400">· <LocalTime value={p.created_at} /></span>
                   {revoked && (
                     <Badge tone="danger">
                       <Ban className="h-3 w-3" /> Refunded

@@ -4,8 +4,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PluginRefundButton } from "@/components/admin/admin-actions";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
-import { formatDateTime, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { PLUGIN_CATALOG, type PluginSlug } from "@/lib/plugin-catalog";
+import { LocalTime } from "@/components/ui/local-time";
 
 const PAGE = 50;
 
@@ -95,7 +96,7 @@ export async function PluginSalesList({ page }: { page: number }) {
                   <tr key={p.id} className="align-top">
                     <td className="px-5 py-3">
                       <p className="font-mono text-xs">#{p.purchase_number}</p>
-                      <p className="text-xs text-ink-400">{formatDateTime(p.paid_at ?? p.created_at)}</p>
+                      <p className="text-xs text-ink-400"><LocalTime value={p.paid_at ?? p.created_at} show="datetime" /></p>
                     </td>
                     <td className="px-3 py-3">
                       {member ? (

@@ -13,7 +13,8 @@ import { Modal } from "@/components/ui/overlay";
 import { BeatLikesDialog } from "./beat-likes";
 import { deleteBeat, setBeatStatus } from "@/actions/beats";
 import { BEAT_STATUS_LABEL, UNTITLED_BEAT, type BeatStatus } from "@/lib/constants";
-import { bpmLabel, formatCompact, formatDate, formatPrice, keyName } from "@/lib/format";
+import { bpmLabel, formatCompact, formatPrice, keyName } from "@/lib/format";
+import { LocalTime } from "@/components/ui/local-time";
 
 export interface ManagedBeat {
   id: string;
@@ -172,7 +173,7 @@ export function BeatsManager({
                       {b.admin_locked && <Lock className="h-3.5 w-3.5 shrink-0 text-ink-400" />}
                     </Link>
                     <p className="truncate font-mono text-[11px] tracking-wider text-ink-400">
-                      {bpmLabel(b.bpm)} · {keyName(b.key_note, b.key_mode)} · {formatDate(b.created_at)}
+                      {bpmLabel(b.bpm)} · {keyName(b.key_note, b.key_mode)} · <LocalTime value={b.created_at} />
                     </p>
                     <div className="mt-1 flex items-center gap-3 lg:hidden">
                       <Badge tone={TONE[b.status]}>{sold ? "Sold exclusively" : BEAT_STATUS_LABEL[b.status]}</Badge>

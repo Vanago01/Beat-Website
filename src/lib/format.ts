@@ -55,22 +55,48 @@ export function formatCompact(n: number | null | undefined) {
   return compact.format(n ?? 0);
 }
 
-const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
-export function formatDate(value: string | Date | null | undefined) {
-  if (!value) return "—";
-  return dateFmt.format(typeof value === "string" ? new Date(value) : value);
+const DATE_STYLES = {
+  date: { day: "numeric", month: "short", year: "numeric" },
+  datetime: { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" },
+  "day-month": { day: "numeric", month: "long" },
+} satisfies Record<string, Intl.DateTimeFormatOptions>;
+export type DateStyle = keyof typeof DATE_STYLES;
+
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+function dateFormatter(style: DateStyle, timeZone?: string) {
+  const id = `${style}|${timeZone ?? ""}`;
+  let f = dateFormatters.get(id);
+  if (!f) {
+    try {
+      f = new Intl.DateTimeFormat("en-GB", { ...DATE_STYLES[style], timeZone });
+    } catch {
+      // A time zone this browser doesn't know: fall back to its default.
+      f = new Intl.DateTimeFormat("en-GB", DATE_STYLES[style]);
+    }
+    dateFormatters.set(id, f);
+  }
+  return f;
 }
 
-const dateTimeFmt = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-export function formatDateTime(value: string | Date | null | undefined) {
+/**
+ * A date (and time) as text. `timeZone` is the viewer's ("Europe/Warsaw"); left out, it's wherever
+ * this code runs, which on the server is UTC. Pages show dates with <LocalTime>, which passes the
+ * device's time zone. Each date gets the offset that applied on that day, so summer and winter
+ * time are always right.
+ */
+export function formatDateIn(value: string | Date | null | undefined, style: DateStyle, timeZone?: string) {
   if (!value) return "—";
-  return dateTimeFmt.format(typeof value === "string" ? new Date(value) : value);
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return "—";
+  return dateFormatter(style, timeZone).format(date);
+}
+
+export function formatDate(value: string | Date | null | undefined, timeZone?: string) {
+  return formatDateIn(value, "date", timeZone);
+}
+
+export function formatDateTime(value: string | Date | null | undefined, timeZone?: string) {
+  return formatDateIn(value, "datetime", timeZone);
 }
 
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });

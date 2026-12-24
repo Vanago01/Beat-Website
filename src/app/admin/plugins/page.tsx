@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CircleAlert } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
-import { formatDateTime } from "@/lib/format";
 import { PLUGIN_LIST, discountPercent, type PluginListItem } from "@/lib/plugin-catalog";
 import { catalogPricing, readPluginPriceRows, saleIsOn, type PluginPriceRow } from "@/lib/plugin-prices";
 import { PluginPriceForm, type PluginPriceFormProps } from "@/components/admin/plugin-prices";
@@ -16,7 +15,7 @@ const prices = (eur: number | null, pln: number | null, usd: number | null) => (
 function formOf(plugin: PluginListItem, row: PluginPriceRow | undefined): Pick<PluginPriceFormProps, "start" | "status" | "updatedAt"> {
   const fallback = catalogPricing(plugin.slug);
   const badge = (row ? row.badge : fallback.badge) ?? "";
-  const updatedAt = row ? formatDateTime(row.updated_at) : null;
+  const updatedAt = row?.updated_at ?? null;
   if (!fallback.price) {
     return { start: { price: null, sale: null, saleOn: false, saleEndsAt: null, badge }, status: { label: "Free", tone: "default" }, updatedAt };
   }

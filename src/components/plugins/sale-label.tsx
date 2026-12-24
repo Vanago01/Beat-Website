@@ -2,6 +2,7 @@
 
 import { useCurrency } from "@/stores/currency";
 import { discountPercent, type PluginPrices } from "@/lib/plugin-catalog";
+import { LocalTime } from "@/components/ui/local-time";
 
 /**
  * "75% off" during a sale, worked out in the currency the visitor picked (an
@@ -25,16 +26,13 @@ export function SaleLabel({
   return <span className={className}>{off ? `${off}% off` : fallback}</span>;
 }
 
-const endFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
-
 /** When a sale ends, on the visitor's own calendar. */
 export function SaleEnds({ at, className }: { at: string; className?: string }) {
-  const date = new Date(at);
-  if (Number.isNaN(date.getTime())) return null;
+  if (Number.isNaN(new Date(at).getTime())) return null;
   return (
-    // The server's calendar may be a day off the visitor's: the browser's date wins.
-    <span className={className} suppressHydrationWarning>
-      Sale price until {endFmt.format(date)}
+    // On the visitor's own calendar: the server's (UTC) can be a day off.
+    <span className={className}>
+      Sale price until <LocalTime value={at} show="day-month" />
     </span>
   );
 }

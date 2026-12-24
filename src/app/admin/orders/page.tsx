@@ -9,9 +9,10 @@ import { PluginSalesList } from "@/components/admin/plugin-sales";
 import { PageSkeleton } from "@/components/account/page-skeleton";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
-import { formatDateTime, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Currency } from "@/lib/constants";
+import { LocalTime } from "@/components/ui/local-time";
 
 export const metadata: Metadata = { title: "Orders", robots: { index: false } };
 
@@ -101,7 +102,7 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
                   <tr key={o.id} className="align-top">
                     <td className="px-5 py-3">
                       <p className="font-mono text-xs">#{o.order_number}</p>
-                      <p className="text-xs text-ink-400">{formatDateTime(o.paid_at ?? o.created_at)}</p>
+                      <p className="text-xs text-ink-400"><LocalTime value={o.paid_at ?? o.created_at} show="datetime" /></p>
                     </td>
                     <td className="px-3 py-3">
                       <p className="font-medium">{buyer ? `@${buyer.username}` : "—"}</p>

@@ -8,8 +8,9 @@ import { MoneyChart, StatTile, type MonthlyPoint } from "@/components/studio/sta
 import { BeatCover } from "@/components/beats/cover";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { PageSkeleton } from "@/components/account/page-skeleton";
-import { formatAmounts, formatCompact, formatDateTime, formatPrice } from "@/lib/format";
+import { formatAmounts, formatCompact, formatPrice } from "@/lib/format";
 import type { Currency } from "@/lib/constants";
+import { LocalTime } from "@/components/ui/local-time";
 
 export const metadata: Metadata = { title: "Admin dashboard", robots: { index: false } };
 
@@ -145,7 +146,7 @@ async function Analytics() {
                       <span className="block font-medium">{o.buyer_username ? `@${o.buyer_username}` : o.buyer_email}</span>
                       <span className="block max-w-[22rem] truncate text-xs text-ink-400">{o.items_summary}</span>
                     </td>
-                    <td className="whitespace-nowrap py-3 pr-3 text-ink-300">{formatDateTime(o.paid_at ?? o.created_at)}</td>
+                    <td className="whitespace-nowrap py-3 pr-3 text-ink-300"><LocalTime value={o.paid_at ?? o.created_at} show="datetime" /></td>
                     <td className="py-3 pr-3">
                       <Badge tone={o.status === "paid" ? "success" : o.status === "refunded" ? "danger" : "warning"}>{o.status.replace("_", " ")}</Badge>
                     </td>

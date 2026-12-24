@@ -7,8 +7,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { BeatCover } from "@/components/beats/cover";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { PageSkeleton } from "@/components/account/page-skeleton";
-import { formatDateTime, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import type { Currency } from "@/lib/constants";
+import { LocalTime } from "@/components/ui/local-time";
 
 export const metadata: Metadata = { title: "Sales", robots: { index: false } };
 
@@ -93,7 +94,7 @@ async function Sales() {
                 </div>
               </td>
               <td className="px-3 py-3 text-ink-300">{s.buyer_username ? `@${s.buyer_username}` : "—"}</td>
-              <td className="whitespace-nowrap px-3 py-3 text-ink-300">{formatDateTime(s.created_at)}</td>
+              <td className="whitespace-nowrap px-3 py-3 text-ink-300"><LocalTime value={s.created_at} show="datetime" /></td>
               <td className="px-3 py-3 text-right tabular-nums">{s.price === 0 ? "Free" : formatPrice(s.price, s.currency, { exact: true })}</td>
               <td className="px-3 py-3 text-right tabular-nums text-ink-400">{s.platform_fee ? `−${formatPrice(s.platform_fee, s.currency, { exact: true })}` : "—"}</td>
               <td className="px-3 py-3 text-right font-semibold tabular-nums">{s.price === 0 ? "—" : formatPrice(s.seller_amount, s.currency, { exact: true })}</td>

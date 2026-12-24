@@ -7,9 +7,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Badge, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/account/page-skeleton";
-import { formatDateTime, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { PLUGIN_CATALOG, type PluginSlug } from "@/lib/plugin-catalog";
 import type { Currency } from "@/lib/constants";
+import { LocalTime } from "@/components/ui/local-time";
 
 export const metadata: Metadata = { title: "Order history", robots: { index: false } };
 
@@ -59,7 +60,7 @@ async function Orders() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-display text-lg font-bold">Purchase <span className="font-mono font-semibold">#{p.purchase_number}</span></p>
-                <p className="text-xs text-ink-400">{formatDateTime(p.paid_at ?? p.created_at)}</p>
+                <p className="text-xs text-ink-400"><LocalTime value={p.paid_at ?? p.created_at} show="datetime" /></p>
               </div>
               <div className="flex items-center gap-3">
                 <Badge tone={s.tone}>{s.label}</Badge>
@@ -90,7 +91,7 @@ async function Orders() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-display text-lg font-bold">Order <span className="font-mono font-semibold">#{o.order_number}</span></p>
-                <p className="text-xs text-ink-400">{formatDateTime(o.paid_at ?? o.created_at)}</p>
+                <p className="text-xs text-ink-400"><LocalTime value={o.paid_at ?? o.created_at} show="datetime" /></p>
               </div>
               <div className="flex items-center gap-3">
                 <Badge tone={s.tone}>{s.label}</Badge>

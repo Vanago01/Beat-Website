@@ -10,8 +10,9 @@ import { PayoutActions } from "@/components/studio/payout-actions";
 import { StatTile } from "@/components/studio/stats";
 import { Badge, Card } from "@/components/ui/misc";
 import { PageSkeleton } from "@/components/account/page-skeleton";
-import { formatAmounts, formatDateTime, formatPrice } from "@/lib/format";
+import { formatAmounts, formatPrice } from "@/lib/format";
 import type { Currency } from "@/lib/constants";
+import { LocalTime } from "@/components/ui/local-time";
 
 export const metadata: Metadata = { title: "Payouts", robots: { index: false } };
 
@@ -110,12 +111,12 @@ async function Payouts({ searchParams }: { searchParams: PageProps<"/dashboard/p
             )}
             {rows.map((e) => (
               <tr key={e.id}>
-                <td className="px-5 py-3 text-ink-300">{formatDateTime(e.created_at)}</td>
+                <td className="px-5 py-3 text-ink-300"><LocalTime value={e.created_at} show="datetime" /></td>
                 <td className="px-3 py-3 text-right tabular-nums">{formatPrice(e.gross, e.currency, { exact: true })}</td>
                 <td className="px-3 py-3 text-right tabular-nums text-ink-400">{e.platform_fee ? `−${formatPrice(e.platform_fee, e.currency, { exact: true })}` : "—"}</td>
                 <td className="px-3 py-3 text-right font-semibold tabular-nums">{formatPrice(e.net, e.currency, { exact: true })}</td>
                 <td className="px-5 py-3">
-                  {e.status === "paid" ? <Badge tone="success">Paid {e.paid_at ? formatDateTime(e.paid_at) : ""}</Badge> : e.status === "pending" ? <Badge tone="warning">Pending</Badge> : e.status === "retained" ? <Badge tone="accent">Platform balance</Badge> : <Badge tone="danger">Reversed</Badge>}
+                  {e.status === "paid" ? <Badge tone="success">Paid {e.paid_at ? <LocalTime value={e.paid_at} show="datetime" /> : ""}</Badge> : e.status === "pending" ? <Badge tone="warning">Pending</Badge> : e.status === "retained" ? <Badge tone="accent">Platform balance</Badge> : <Badge tone="danger">Reversed</Badge>}
                 </td>
               </tr>
             ))}

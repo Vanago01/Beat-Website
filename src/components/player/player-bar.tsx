@@ -217,10 +217,11 @@ export function PlayerBar() {
         </div>
       </div>
 
-      {/* Mobile full-screen player */}
-      <Sheet open={expanded} onClose={() => setExpanded(false)} side="bottom" label="Now playing" className="h-[92svh]">
-        <div className="flex h-full flex-col px-6 pb-8 pt-4">
-          <div className="flex items-center justify-between">
+      {/* Mobile full-screen player: fills the screen, and the cover takes whatever room is left so
+          everything fits without scrolling, even with the browser's bars showing. */}
+      <Sheet open={expanded} onClose={() => setExpanded(false)} side="bottom" label="Now playing" className="top-0 h-full max-h-none rounded-none border-t-0">
+        <div className="flex h-full min-h-0 flex-col px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] short:pt-[calc(0.5rem+env(safe-area-inset-top))]">
+          <div className="flex shrink-0 items-center justify-between">
             <button type="button" onClick={() => setExpanded(false)} className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.06]" aria-label="Collapse player">
               <ChevronDown className="h-5 w-5" />
             </button>
@@ -229,12 +230,18 @@ export function PlayerBar() {
               <X className="h-4 w-4" />
             </button>
           </div>
-          <div className="mx-auto mt-8 w-full max-w-sm">
-            <BeatCover path={current.cover_path} title={current.title} seed={current.id} className="aspect-square w-full rounded-3xl shadow-2xl" sizes="90vw" />
+          <div className="mt-5 grid min-h-0 flex-1 place-items-center [container-type:size] short:mt-3" data-testid="now-playing-cover">
+            <BeatCover
+              path={current.cover_path}
+              title={current.title}
+              seed={current.id}
+              className="h-[min(100cqw,100cqh,28rem)] w-[min(100cqw,100cqh,28rem)] rounded-3xl shadow-2xl"
+              sizes="90vw"
+            />
           </div>
-          <div className="mt-8 flex items-start justify-between gap-4">
+          <div className="mt-6 flex shrink-0 items-center justify-between gap-4 short:mt-4">
             <div className="min-w-0">
-              <Link href={`/beats/${current.slug}`} onClick={() => setExpanded(false)} className="block truncate font-display text-2xl font-bold">
+              <Link href={`/beats/${current.slug}`} onClick={() => setExpanded(false)} className="block truncate font-display text-2xl font-bold short:text-xl">
                 {current.title}
               </Link>
               <Link href={`/producers/${current.producer_username}`} onClick={() => setExpanded(false)} className="text-ink-300">
@@ -243,18 +250,18 @@ export function PlayerBar() {
             </div>
             <FavoriteButton beatId={current.id} />
           </div>
-          <div className="mt-6">
-            <Waveform beatId={current.id} peaks={current.waveform} duration={d} height={52} bars={64} />
+          <div className="mt-5 shrink-0 short:mt-3">
+            <Waveform beatId={current.id} peaks={current.waveform} duration={d} height={48} bars={64} className="short:h-9!" />
             <div className="mt-2 flex justify-between font-mono text-xs text-ink-400">
               <span>{formatDuration(currentTime)}</span>
               <span>{formatDuration(d)}</span>
             </div>
           </div>
-          <div className="mt-6 flex items-center justify-center gap-8">
+          <div className="mt-4 flex shrink-0 items-center justify-center gap-8 short:mt-3">
             <TransportButton onClick={prev} label="Previous" className="h-12 w-12">
               <SkipBack className="h-6 w-6 fill-current" />
             </TransportButton>
-            <button type="button" onClick={() => toggle()} aria-label={isPlaying ? "Pause" : "Play"} className="grid h-[72px] w-[72px] place-items-center rounded-full bg-white text-ink-950">
+            <button type="button" onClick={() => toggle()} aria-label={isPlaying ? "Pause" : "Play"} className="grid h-[72px] w-[72px] place-items-center rounded-full bg-white text-ink-950 short:h-16 short:w-16">
               <PlayIcon className="h-7 w-7 fill-current" />
             </button>
             <TransportButton onClick={next} label="Next" className="h-12 w-12">
@@ -268,7 +275,8 @@ export function PlayerBar() {
                 setExpanded(false);
                 license();
               }}
-              className="mt-auto inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-accent-gradient font-semibold text-on-accent"
+              className="mt-7 inline-flex h-14 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-accent-gradient font-semibold text-on-accent short:mt-6 short:h-12"
+              data-testid="now-playing-license"
             >
               <ShoppingBag className="h-4 w-4" /> License this beat · <Price eur={current.min_price_eur} pln={current.min_price_pln} usd={current.min_price_usd} prefix="from" />
             </button>

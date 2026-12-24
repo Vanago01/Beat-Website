@@ -640,6 +640,8 @@ input[type="range"].range::-moz-range-thumb {
    in app/layout.tsx and changed from Account → Settings.
    --------------------------------------------------------------------------- */
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+/* Short screens (a phone with the browser's bars showing): tighter spacing where height runs out. */
+@custom-variant short (@media (max-height: 740px));
 
 :root {
   --text-gradient: linear-gradient(180deg, #ffffff 0%, #c9c6d9 55%, #7d7a92 100%);

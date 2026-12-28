@@ -103,6 +103,101 @@ function usePresence(open: boolean) {
   };
 }
 
+/**
+ * Lets a finger drag a full-height sheet down to close it. The sheet follows the finger; let go far
+ * enough down, or with a flick, and it slides on out, otherwise it goes back up. Only a drag that
+ * sets off downwards from the top of the contents counts, so anything longer than the screen still
+ * scrolls, and sliders inside keep their own drag.
+ */
+function useDragToClose(active: boolean, onClose: () => void, panel: React.RefObject<HTMLElement | null>, shade: React.RefObject<HTMLElement | null>) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const el = panel.current;
+    if (!active || !el) return;
+    let drag: { id: number; x: number; y: number; moving: boolean; from: number; at: number; last: number; speed: number } | null = null;
+    let frame = 0;
+
+    const start = (e: TouchEvent) => {
+      if (drag || e.touches.length > 1 || (e.target as Element).closest('[role="slider"], input, textarea, select')) return;
+      const t = e.changedTouches[0];
+      drag = { id: t.identifier, x: t.clientX, y: t.clientY, moving: false, from: 0, at: e.timeStamp, last: 0, speed: 0 };
+    };
+    const move = (e: TouchEvent) => {
+      const t = drag && Array.from(e.changedTouches).find((c) => c.identifier === drag!.id);
+      if (!drag || !t) return;
+      if (!drag.moving) {
+        const down = t.clientY - drag.y;
+        const across = Math.abs(t.clientX - drag.x);
+        if (Math.abs(down) < 4 && across < 4) return;
+        if (down <= across || el.scrollTop > 0 || !e.cancelable) {
+          drag = null;
+          return;
+        }
+        // Taken over from wherever it is, also while it is still sliding in or back up.
+        const from = new DOMMatrixReadOnly(getComputedStyle(el).transform).m42;
+        el.getAnimations().forEach((a) => a.cancel());
+        el.style.transition = "none";
+        if (shade.current) shade.current.style.transition = "none";
+        Object.assign(drag, { moving: true, from, last: from, y: t.clientY, at: e.timeStamp });
+      }
+      // Keeps the browser from scrolling or reloading the page with the same movement.
+      e.preventDefault();
+      const y = Math.max(0, drag.from + t.clientY - drag.y);
+      const dt = e.timeStamp - drag.at;
+      if (dt > 0) drag.speed = 0.7 * ((y - drag.last) / dt) + 0.3 * drag.speed;
+      drag.last = y;
+      drag.at = e.timeStamp;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        el.style.transform = `translateY(${y}px)`;
+        if (shade.current) shade.current.style.opacity = String(1 - y / el.offsetHeight);
+      });
+    };
+    const end = (e: TouchEvent) => {
+      if (!drag || !Array.from(e.changedTouches).some((c) => c.identifier === drag!.id)) return;
+      const { moving, last: y, at } = drag;
+      const speed = e.timeStamp - at > 100 ? 0 : drag.speed; // px a millisecond
+      drag = null;
+      if (!moving) return;
+      cancelAnimationFrame(frame);
+      const height = el.offsetHeight;
+      const leave = e.type === "touchend" && speed > -0.3 && (y > height * 0.22 || (speed > 0.45 && y > 24));
+      // It carries on at about the speed the finger had, then slows down.
+      const ms = leave ? Math.min(340, Math.max(180, (2.4 * (height - y)) / Math.max(speed, 0.1))) : 300;
+      el.style.transform = `translateY(${y}px)`;
+      void el.offsetHeight;
+      el.style.transition = `transform ${Math.round(ms)}ms cubic-bezier(0.25, 0.6, 0.4, 1)`;
+      if (shade.current) shade.current.style.transition = "";
+      // With its own position gone, it moves to where its state puts it: out if it was closed, up if not.
+      el.style.transform = "";
+      if (shade.current) shade.current.style.opacity = "";
+      if (leave) close.current();
+    };
+
+    // Back in place: from here on it moves at its usual pace again.
+    const settled = (e: Event) => {
+      if (e.target === el && !drag?.moving) el.style.transition = "";
+    };
+
+    el.addEventListener("transitionend", settled);
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("transitionend", settled);
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+    };
+  }, [active, panel, shade]);
+}
+
 /** Shows its children, and once the window is closing, keeps showing the last ones it had. */
 const Held = memo(
   function Held({ children }: { live: boolean; children: ReactNode }) {
@@ -198,6 +293,7 @@ export function Sheet({
   children,
   className,
   label,
+  dragToClose = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -205,10 +301,14 @@ export function Sheet({
   children: ReactNode;
   className?: string;
   label: string;
+  /** A finger can drag it down to close it (for a sheet from the bottom). */
+  dragToClose?: boolean;
 }) {
   const mounted = useMounted();
   const panel = useRef<HTMLDivElement>(null);
+  const shade = useRef<HTMLDivElement>(null);
   useOverlayBehaviour(open, onClose, panel);
+  useDragToClose(open && dragToClose, onClose, panel, shade);
   const { phase, visit, leaving, onTransitionEnd } = usePresence(open);
   if (!mounted || phase === "gone") return null;
 
@@ -220,7 +320,7 @@ export function Sheet({
 
   return createPortal(
     <div className="fixed inset-0 z-[100]" inert={leaving || undefined}>
-      <div className="overlay-shade absolute inset-0 bg-black/65 sm:backdrop-blur-sm" data-phase={phase} onClick={onClose} aria-hidden />
+      <div ref={shade} className="overlay-shade absolute inset-0 bg-black/65 sm:backdrop-blur-sm" data-phase={phase} onClick={onClose} aria-hidden />
       <div
         ref={panel}
         role="dialog"
@@ -232,6 +332,7 @@ export function Sheet({
         onTransitionEnd={onTransitionEnd}
         className={cn(PANEL, "overlay-panel absolute flex flex-col overflow-y-auto border-white/[0.08] outline-none", position, className)}
       >
+        {dragToClose && <span className="pointer-events-none absolute left-1/2 top-[calc(5px+env(safe-area-inset-top))] h-1 w-9 -translate-x-1/2 rounded-full bg-white/20" aria-hidden />}
         <Held key={visit} live={open}>
           {children}
         </Held>

@@ -128,7 +128,8 @@ export function Waveform({
   return (
     <div
       ref={ref}
-      className={cn("group/wave relative w-full select-none", interactive && "cursor-pointer", className)}
+      // A finger sliding along it skips through the beat; up and down still scrolls the page.
+      className={cn("group/wave relative w-full select-none", interactive && "cursor-pointer touch-pan-y", className)}
       style={{ height }}
       role={interactive ? "slider" : undefined}
       aria-label={interactive ? "Seek" : undefined}

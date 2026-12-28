@@ -221,7 +221,7 @@ export function PlayerBar() {
 
       {/* Mobile full-screen player: fills the screen, and the cover takes whatever room is left so
           everything fits without scrolling, even with the browser's bars showing. */}
-      <Sheet open={expanded} onClose={() => setExpanded(false)} side="bottom" label="Now playing" className="top-0 h-full max-h-none rounded-none border-t-0">
+      <Sheet open={expanded} onClose={() => setExpanded(false)} side="bottom" label="Now playing" dragToClose className="top-0 h-full max-h-none rounded-none border-t-0">
         <div className="flex h-full min-h-0 flex-col px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] short:pt-[calc(0.5rem+env(safe-area-inset-top))]">
           <div className="flex shrink-0 items-center justify-between">
             <button type="button" onClick={() => setExpanded(false)} className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.06]" aria-label="Collapse player">

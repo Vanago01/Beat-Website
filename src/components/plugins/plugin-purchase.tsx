@@ -14,8 +14,8 @@ import { SaleEnds } from "@/components/plugins/sale-label";
 import { startPluginCheckout } from "@/actions/plugin-checkout";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useCurrency } from "@/stores/currency";
-import { discountPercent, type PluginPrices, type PluginSlug } from "@/lib/plugin-catalog";
-import { formatFileSize, PLATFORM_LABEL, PLUGIN_PLATFORMS, type PluginDownloadInfo, type PluginPlatform } from "@/lib/plugin-files";
+import { discountPercent, pluginPlatforms, type PluginPrices, type PluginSlug } from "@/lib/plugin-catalog";
+import { formatFileSize, PLATFORM_LABEL, type PluginDownloadInfo, type PluginPlatform } from "@/lib/plugin-files";
 
 type Files = Partial<Record<PluginPlatform, PluginDownloadInfo>>;
 
@@ -151,8 +151,9 @@ export function PluginPurchase({
   // Back from paying, and the site hasn't heard from Stripe yet.
   const confirming = !!userId && bought && !gaveUp;
   // Nothing is sold while there is nothing to download (the server refuses it too).
-  const ready = PLUGIN_PLATFORMS.filter((platform) => files[platform]);
-  const onTheirWay = PLUGIN_PLATFORMS.filter((platform) => !files[platform]);
+  const systems = pluginPlatforms(plugin);
+  const ready = systems.filter((platform) => files[platform]);
+  const onTheirWay = systems.filter((platform) => !files[platform]);
   const names = (platforms: PluginPlatform[]) => platforms.map((platform) => PLATFORM_LABEL[platform]).join(" and ");
 
   const buy = () =>
@@ -244,7 +245,7 @@ export function PluginPurchase({
       )}
 
       <dl className="mt-6 grid gap-2 border-t border-white/[0.07] pt-5 text-sm">
-        {PLUGIN_PLATFORMS.map((platform) => (
+        {systems.map((platform) => (
           <div key={platform} className="flex items-baseline justify-between gap-4">
             <dt className="text-ink-200">{PLATFORM_LABEL[platform]}</dt>
             <dd className="font-mono text-xs text-ink-400">{fileLine(files[platform])}</dd>

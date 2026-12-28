@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Search, Users, X } from "lucide-react";
+import { toast } from "sonner";
 import { ProducerCard } from "./producer-card";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
@@ -16,23 +17,25 @@ export function ProducersView({ initial }: { initial: SearchResult<ProducerSumma
   const [total, setTotal] = useState(initial.total);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const first = useRef(true);
   const req = useRef(0);
+  // The search the list on screen is for. Coming back to this page runs the effect below again:
+  // the list, with everything "Load more" added, is still right then.
+  const listed = useRef("");
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
     const id = ++req.current;
+    const search = query.trim();
+    if (search === listed.current) return setLoading(false);
     setLoading(true);
     const t = setTimeout(async () => {
-      const { data } = await getSupabaseBrowserClient().rpc("get_producers", { p_query: query.trim() || undefined, p_limit: PAGE, p_offset: 0 });
+      const { data } = await getSupabaseBrowserClient().rpc("get_producers", { p_query: search || undefined, p_limit: PAGE, p_offset: 0 });
       if (id !== req.current) return;
-      const res = data as unknown as SearchResult<ProducerSummary>;
-      setItems(res?.items ?? []);
-      setTotal(res?.total ?? 0);
       setLoading(false);
+      if (!data) return void toast.error("Couldn't search producers", { description: "Check your connection and try again." });
+      const res = data as unknown as SearchResult<ProducerSummary>;
+      listed.current = search;
+      setItems(res.items);
+      setTotal(res.total);
     }, 250);
     return () => clearTimeout(t);
   }, [query]);

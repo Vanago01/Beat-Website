@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Disc3 } from "lucide-react";
+import { toast } from "sonner";
 import { BeatCard } from "@/components/beats/beat-card";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/controls";
@@ -25,26 +26,37 @@ export function ProducerBeats({
   const [items, setItems] = useState(initial.items);
   const [total, setTotal] = useState(initial.total);
   const [loading, setLoading] = useState(false);
-  const first = useRef(true);
+  // The sort picked last, and the one the list on screen is in.
+  const picked = useRef<Sort>("newest");
+  const shown = useRef<Sort>("newest");
 
   const fetchPage = async (offset: number, s: Sort) => {
     const { data } = await getSupabaseBrowserClient().rpc("search_beats", { p_producer_id: producerId, p_sort: s, p_limit: 24, p_offset: offset });
-    return data as unknown as SearchResult<BeatCardType>;
+    if (!data) toast.error("Couldn't load the beats", { description: "Check your connection and try again." });
+    return data as unknown as SearchResult<BeatCardType> | null;
   };
 
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+  // Loaded here and not in an effect: effects run again when a visitor comes back to this page,
+  // which would throw away what "Load more" added.
+  const changeSort = async (next: Sort) => {
+    if (next === picked.current) return;
+    picked.current = next;
+    setSort(next);
     setLoading(true);
-    fetchPage(0, sort).then((res) => {
-      setItems(res?.items ?? []);
-      setTotal(res?.total ?? 0);
-      setLoading(false);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort]);
+    const res = await fetchPage(0, next);
+    // Another sort was picked while this one was loading.
+    if (picked.current !== next) return;
+    setLoading(false);
+    if (res) {
+      shown.current = next;
+      setItems(res.items);
+      setTotal(res.total);
+    } else {
+      // Keep the list that's there.
+      picked.current = shown.current;
+      setSort(shown.current);
+    }
+  };
 
   if (initial.total === 0) {
     return <EmptyState icon={<Disc3 className="h-6 w-6" />} title="No beats published yet" description="This producer hasn't released any beats on the marketplace yet." />;
@@ -60,7 +72,7 @@ export function ProducerBeats({
         )}
         <Segmented<Sort>
           value={sort}
-          onChange={setSort}
+          onChange={changeSort}
           options={[
             { value: "newest", label: "Newest" },
             { value: "popular", label: "Popular" },

@@ -66,7 +66,7 @@ export function BeatCard({
     <article className={cn("group relative min-w-0", className)}>
       <div
         className={cn(
-          "relative aspect-square overflow-hidden rounded-[1.35rem] border bg-ink-800 transition-all duration-500",
+          "@container relative aspect-square overflow-hidden rounded-[1.35rem] border bg-ink-800 transition-all duration-500",
           active
             ? "border-accent/50 shadow-[0_20px_60px_-25px_color-mix(in_oklab,var(--color-accent)_80%,transparent)]"
             : "border-white/[0.06] group-hover:border-white/[0.14] group-hover:shadow-[0_24px_60px_-30px_color-mix(in_oklab,var(--color-shadow)_90%,transparent)]",
@@ -77,7 +77,8 @@ export function BeatCard({
           <span style={{ backgroundImage: COVER_SHADE }} className="absolute inset-0 opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
         </Link>
 
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
+        {/* Ends before the heart: on a phone "Featured" goes under "Free" instead of behind the heart. */}
+        <div className="pointer-events-none absolute left-3 right-14 top-3 flex flex-wrap items-start gap-1.5">
           {sold ? (
             <span className="glass inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[10px] font-semibold uppercase tracking-wider text-warning">
               <Crown className="h-3 w-3" /> Sold
@@ -88,8 +89,8 @@ export function BeatCard({
             </span>
           ) : null}
           {beat.is_featured && !sold && (
-            <span className="glass inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[10px] font-semibold uppercase tracking-wider text-accent-300">
-              <Sparkles className="h-3 w-3" /> Featured
+            <span className="glass inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[10px] font-semibold uppercase tracking-wider text-accent-300 @max-[10.25rem]:px-2 @max-[10.25rem]:tracking-normal">
+              <Sparkles className="h-3 w-3 @max-[9.5rem]:hidden" /> Featured
             </span>
           )}
         </div>

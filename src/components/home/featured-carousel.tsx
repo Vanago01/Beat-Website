@@ -96,7 +96,7 @@ const Glow = memo(function Glow({ path, on }: { path?: string | null; on: boolea
   }, [on]);
   const beating = pulsing ? "animate-glow" : "";
   return (
-    <div ref={pulse} className={cn("absolute inset-0 transition-opacity duration-700", on ? "opacity-100" : "opacity-0")}>
+    <div ref={pulse} className={cn("follows-visitor absolute inset-0 transition-opacity duration-700", on ? "opacity-100" : "opacity-0")}>
       {src ? (
         <canvas ref={canvas} width={64} height={96} className={cn("h-full w-full", beating)} />
       ) : (
@@ -118,15 +118,44 @@ const POSES: Pose[] = [
 ];
 const BACK: Pose = { x: 0, s: 0.56, ry: 0, dim: 0.9, a: 0 };
 
-// On its way between the front and the first place to the side, a card swings out sideways
-// (most at halfway, by this many card widths), so the card going back and the card coming
-// forward are side by side, not on top of each other, at the moment they change places.
-const SWING = 0.36;
+// The card leaving the front slides away to its side, on top of the others, and is gone at GONE of
+// the way; the next one comes forward from behind it. Unseen, it goes to the back of the pile, and
+// from BACK_IN on it slides out from behind the new front card to its place beside it. So no card
+// turns round half-way or jumps in front of another in plain sight, and none is see-through for
+// longer than a blink. The time between the two (about 0.2s) is for the stacking order to change,
+// with room to spare on a busy phone.
+const GONE = 0.7;
+const BACK_IN = 0.9;
+/** How far the leaving card gets (in card widths a place), and from where on it fades. */
+type Exit = { out: number; fade: number };
+const EXIT: Exit = { out: 1, fade: 0.48 };
+// On touch screens it goes right off the side, under the finger that sends it there.
+const EXIT_TOUCH: Exit = { out: 1.7, fade: 0.6 };
 
 /** How far card `i` is from the front, going round a ring of `m` cards: -m/2 up to m/2. */
 function around(i: number, rotation: number, m: number) {
   const d = (((i - rotation) % m) + m) % m;
   return d >= m / 2 ? d - m : d;
+}
+
+/** The card that was in front last, before turn `r`, if it was `was` until now. */
+function passed(was: number, r: number) {
+  if (r >= was + 1) return Math.floor(r);
+  if (r <= was - 1) return Math.ceil(r);
+  return was;
+}
+
+/** The pose of the card leaving the front, `o` of the way (up to 1 either side) to its next place. */
+function leavingPose(o: number, m: number, exit: Exit): Pose {
+  const d = Math.abs(o);
+  if (d >= (GONE + BACK_IN) / 2) {
+    const place = pose(Math.sign(o), m);
+    const t = Math.max(0, (d - BACK_IN) / (1 - BACK_IN));
+    // It is smaller than the front card and right behind it when it is shown again.
+    return { ...place, x: place.x * t, s: place.s - 0.06 * (1 - t), ry: place.ry * t, a: place.a * Math.min(1, t * 5) };
+  }
+  const a = d <= exit.fade ? 1 : Math.max(0, 1 - (d - exit.fade) / (GONE - exit.fade));
+  return { x: o * exit.out, s: 1 - 0.08 * d, ry: o * 14, dim: 0, a };
 }
 
 /** The pose `o` places from the front (fractions while turning) on a ring of `m` cards. */
@@ -146,7 +175,6 @@ function pose(o: number, m: number): Pose {
       break;
     }
   }
-  if (d < 1) p = { ...p, x: p.x + SWING * Math.sin(Math.PI * d) };
   const side = Math.sign(o);
   return { ...p, x: p.x * side, ry: p.ry * side };
 }
@@ -170,13 +198,24 @@ function cardStyle(p: Pose, z: number, flat: boolean) {
   };
 }
 
+/** The pose of card `i` at turn `r`, when card `was` was the last one in front. */
+function poseAt(i: number, r: number, m: number, was: number, exit: Exit): Pose {
+  const o = around(i, r, m);
+  return r !== was && around(i, was, m) === 0 ? leavingPose(o, m, exit) : pose(o, m);
+}
+
 /**
- * Which card is on top of which: the nearer the front, the higher. Only the order counts, so it
- * changes just when two cards pass each other (a few times a turn), not on every frame; each
- * change makes the browser sort the whole page's layers again.
+ * Which card is on top of which: the one in front (or leaving it, until it is out of sight), then
+ * the nearer the next one, the higher. At rest the next one is the one a turn forward brings, so
+ * such a turn changes the order only once, and one back twice: each change makes the browser sort
+ * the whole page's layers again. (Cards on opposite sides only overlap behind the one in front.)
  */
-function layering(rotation: number, m: number) {
-  const far = Array.from({ length: m }, (_, i) => Math.abs(around(i, rotation, m)));
+function layering(rotation: number, m: number, was: number) {
+  const way = Math.sign(rotation - was);
+  const leaving = Math.abs(rotation - was) < GONE;
+  const top = leaving ? was : was + way;
+  const next = leaving ? was + (way || 1) : top + 1;
+  const far = Array.from({ length: m }, (_, i) => (around(i, top, m) === 0 ? -1 : Math.abs(around(i, next, m))));
   const order = far.map((_, i) => i).sort((a, b) => far[a] - far[b] || a - b);
   const z: number[] = [];
   order.forEach((i, rank) => (z[i] = 50 - rank));
@@ -186,6 +225,8 @@ function layering(rotation: number, m: number) {
 // The ring moves like a spring that just stops at its place: it starts gently, never
 // overshoots, and a new turn asked for mid-way carries on from the speed it has.
 const SPRING = 7.5;
+/** This close to its place (in places), a turn counts as landed: only a few pixels are left. */
+const LANDED = 0.08;
 
 /** A critically damped spring `t` seconds on: how far from its place (x) and how fast (v). */
 function springAt(x0: number, v0: number, t: number) {
@@ -194,10 +235,6 @@ function springAt(x0: number, v0: number, t: number) {
 }
 
 const TILT_EASE = "transform 0.8s var(--ease-out-expo)";
-
-// How far the ring turns for a card's width of dragging. The card in front swings out faster than
-// the ring turns, and at this rate it stays under the finger until it makes way for the next one.
-const DRAG = 0.82;
 
 // The cards' contents are drawn again only when what they show changes, not on every turn.
 const Card = memo(FeaturedBeat);
@@ -219,6 +256,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
   const ring = useMemo(() => (n === 2 ? [...beats, ...beats] : beats), [beats, n]);
   const m = ring.length;
   const flat = useSyncExternalStore(onTouchChange, () => matchMedia(TOUCH).matches, () => false);
+  const exit = flat ? EXIT_TOUCH : EXIT;
 
   const stage = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLDivElement | null)[]>([]);
@@ -229,6 +267,8 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
   // 0..m-1, so going round and round keeps counting.
   const rotation = useRef(0);
   const target = useRef(0);
+  // The last whole number it was at: the card in front then is the one that leaves.
+  const was = useRef(0);
   // Where React draws the cards: where the ring last came to rest.
   const [settled, setSettled] = useState(0);
   const [front, setFront] = useState(0);
@@ -275,8 +315,9 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
   }, [many, lean]);
 
   /**
-   * The card in front at turn `r` takes over (the glow, the dots, the lean). Called as a turn
-   * starts, for the card it is going to: half-way through, the page redrawing would cost a frame.
+   * The card in front at turn `r` takes over (the glow, the dots, the lean). Called once a turn has
+   * all but landed: redrawing the page takes several frames, and those are missed most while the
+   * cards are moving fast.
    */
   const face = useCallback(
     (r: number) => {
@@ -289,48 +330,45 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     [m, lean],
   );
 
-  /** Stack the cards as they are at turn `r`; only a changed order is written. */
-  const stack = useCallback(
-    (r: number) => {
-      const z = layering(r, m);
-      for (let i = 0; i < m; i++) {
-        const el = cards.current[i];
-        const was = (written.current[i] ||= { transform: "", zIndex: -1, opacity: "", dim: "" });
-        if (el && was.zIndex !== z[i]) el.style.zIndex = String((was.zIndex = z[i]));
-      }
-    },
-    [m],
-  );
+  /** Stack the cards in this order; only what changed is written. */
+  const stack = useCallback((z: number[]) => {
+    z.forEach((at, i) => {
+      const el = cards.current[i];
+      const last = (written.current[i] ||= { transform: "", zIndex: -1, opacity: "", dim: "" });
+      if (el && last.zIndex !== at) el.style.zIndex = String((last.zIndex = at));
+    });
+  }, []);
 
   /** Put the cards where they are at turn `r`, straight away (under a finger, or when a turn ends). */
   const draw = useCallback(
     (r: number) => {
+      was.current = passed(was.current, r);
       for (let i = 0; i < m; i++) {
-        const p = pose(around(i, r, m), m);
+        const p = poseAt(i, r, m, was.current, exit);
         // Only what changed is written: an unchanged opacity costs the browser nothing.
         const next = cardStyle(p, 0, flat);
         const dim = p.dim.toFixed(3);
-        const was = (written.current[i] ||= { transform: "", zIndex: -1, opacity: "", dim: "" });
+        const last = (written.current[i] ||= { transform: "", zIndex: -1, opacity: "", dim: "" });
         const el = cards.current[i];
         if (el) {
-          if (was.transform !== next.transform) el.style.transform = was.transform = next.transform;
-          if (was.opacity !== next.opacity) el.style.opacity = was.opacity = next.opacity;
+          if (last.transform !== next.transform) el.style.transform = last.transform = next.transform;
+          if (last.opacity !== next.opacity) el.style.opacity = last.opacity = next.opacity;
         }
         const shade = shades.current[i];
-        if (shade && was.dim !== dim) shade.style.opacity = was.dim = dim;
+        if (shade && last.dim !== dim) shade.style.opacity = last.dim = dim;
       }
-      stack(r);
+      stack(layering(r, m, was.current));
       rotation.current = r;
     },
-    [m, stack, flat],
+    [m, stack, flat, exit],
   );
 
   // The turn under way. Its path is worked out when it starts and handed to the browser, which
   // moves the cards itself: that stays smooth even while the page is busy with something else,
   // and the page does not have to be redrawn on every frame.
-  const motion = useRef<{ anims: Animation[]; x0: number; v0: number; goal: number; seconds: number } | null>(null);
+  const motion = useRef<{ anims: Animation[]; x0: number; v0: number; goal: number; seconds: number; fronts: { at: number; was: number }[] } | null>(null);
   const dragFrame = useRef(0);
-  // The next change of which card is on top while a turn is under way.
+  // The next moment the page steps in while a turn is under way.
   const passing = useRef(0);
 
   /** How far into the turn under way the browser is, in seconds. */
@@ -347,8 +385,9 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     motion.current = null;
     draw(mo.goal);
     mo.anims.forEach((a) => a.cancel());
+    face(mo.goal);
     setSettled(mo.goal);
-  }, [draw]);
+  }, [draw, face]);
 
   /**
    * Stop the turn under way where it is (`ahead` seconds on, for a new path that starts showing
@@ -362,6 +401,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
       const t = Math.min(mo.seconds, elapsed() + ahead);
       const { x, v } = springAt(mo.x0, mo.v0, t);
       motion.current = null;
+      for (const f of mo.fronts) if (f.at <= t) was.current = f.was;
       // The cards are put where the turn has got to before it is taken away, so nothing jumps.
       draw(mo.goal + x);
       mo.anims.forEach((a) => a.cancel());
@@ -387,7 +427,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
         if (Math.abs(x) < 0.0005 && Math.abs(v) < 0.005) break;
         seconds += 1 / 120;
       }
-      if (seconds === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (seconds === 0) {
         draw(to);
         face(to);
         setSettled(to);
@@ -397,16 +437,27 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
       const points = Math.max(2, Math.ceil(seconds * 60));
       const cardPath: Keyframe[][] = Array.from({ length: m }, () => []);
       const shadePath: Keyframe[][] = Array.from({ length: m }, () => []);
-      // The moments two cards pass each other, when the order they are stacked in changes.
-      const passes: { at: number; r: number }[] = [];
-      let order = layering(now.r, m).join();
+      // The moments the page has to step in: the stacking order changes, or the turn has landed.
+      const passes: { at: number; step: () => void }[] = [];
+      let landed = false;
+      // Those another card has come to the front.
+      const fronts: { at: number; was: number }[] = [];
+      let from = was.current;
+      let order = layering(now.r, m, from).join();
       for (let k = 0; k <= points; k++) {
-        const r = k === points ? to : to + springAt(x0, v0, (k / points) * seconds).x;
-        const next = layering(r, m).join();
-        if (next !== order) passes.push({ at: (k / points) * seconds, r });
-        order = next;
+        const at = (k / points) * seconds;
+        const r = k === points ? to : to + springAt(x0, v0, at).x;
+        const now = passed(from, r);
+        if (now !== from) fronts.push({ at, was: (from = now) });
+        const z = layering(r, m, from);
+        if (z.join() !== order) passes.push({ at, step: () => stack(z) });
+        order = z.join();
+        if (!landed && Math.abs(r - to) < LANDED) {
+          landed = true;
+          passes.push({ at, step: () => face(to) });
+        }
         for (let i = 0; i < m; i++) {
-          const p = pose(around(i, r, m), m);
+          const p = poseAt(i, r, m, from, exit);
           const { transform, opacity } = cardStyle(p, 0, flat);
           cardPath[i].push({ transform, opacity });
           shadePath[i].push({ opacity: p.dim.toFixed(3) });
@@ -420,18 +471,14 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
         if (el) anims.push(el.animate(cardPath[i], timing));
         if (shade) anims.push(shade.animate(shadePath[i], timing));
       }
-      const mo = { anims, x0, v0, goal: to, seconds };
+      const mo = { anims, x0, v0, goal: to, seconds, fronts };
       motion.current = mo;
-      face(to);
-      // Nothing runs on each frame meanwhile; the page only steps in when two cards pass.
+      // Nothing runs on each frame meanwhile. The cards set off a little after this, once the browser
+      // is ready, so each step looks at how far they really are and waits on if it is early.
       const pass = () => {
-        const next = passes.shift();
-        if (!next) return;
-        passing.current = window.setTimeout(() => {
-          if (motion.current !== mo) return;
-          stack(next.r);
-          pass();
-        }, Math.max(0, (next.at - elapsed()) * 1000));
+        if (motion.current !== mo) return;
+        while (passes.length && passes[0].at - elapsed() < 0.002) passes.shift()!.step();
+        if (passes.length) passing.current = window.setTimeout(pass, Math.max(4, (passes[0].at - elapsed()) * 1000));
       };
       pass();
       anims[0]?.finished.then(
@@ -439,7 +486,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
         () => {},
       );
     },
-    [m, flat, hold, draw, stack, face, finish],
+    [m, flat, exit, hold, draw, stack, face, finish],
   );
 
   useEffect(
@@ -546,7 +593,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     }
     // The card follows the finger; the ring's speed is kept for the let-go. The cards are moved
     // once per frame, however many times the finger is reported in between.
-    const r = s.from - (dx / s.width) * DRAG;
+    const r = s.from - dx / (s.width * exit.out);
     const dt = (e.timeStamp - s.at) / 1000;
     if (dt > 0) s.v = 0.7 * ((r - s.r) / dt) + 0.3 * s.v;
     s.r = r;
@@ -563,14 +610,15 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     draw(s.r);
     swiped.current = true;
     setTimeout(() => (swiped.current = false), 0);
-    // Settle where the ring was heading: a fifth of the way, or a flick, is enough to go on to
+    // Settle where the ring was heading: a quarter of a card, or a flick, is enough to go on to
     // the next card. One card per swipe, however quick.
     const v = e.timeStamp - s.at > 100 ? 0 : s.v;
     const moved = s.r - s.from;
-    const flick = Math.abs(v) > 0.7 && Math.abs(moved) > 0.03;
+    // Both are judged by how far and fast the finger went, in card widths.
+    const flick = Math.abs(v) * exit.out > 0.85 && Math.abs(moved) * exit.out > 0.037;
     const start = Math.round(s.from);
     let to = Math.round(s.r + v * 0.2);
-    if (to === start && (flick || Math.abs(moved) > 0.2)) to = start + Math.sign(flick ? v : moved);
+    if (to === start && (flick || Math.abs(moved) * exit.out > 0.24)) to = start + Math.sign(flick ? v : moved);
     turnTo(Math.max(start - 1, Math.min(start + 1, to)), v);
   };
 
@@ -583,7 +631,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
   };
 
   const frontBeat = front % n;
-  const z = layering(settled, m);
+  const z = layering(settled, m, settled);
 
   if (!many) {
     return (
@@ -730,7 +778,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
           >
             <span
               className={cn(
-                "block h-1.5 rounded-full transition-all duration-300",
+                "follows-visitor block h-1.5 rounded-full transition-all duration-300",
                 i === frontBeat ? "w-5 bg-white" : "w-1.5 bg-white/30 hover:bg-white/60",
               )}
             />

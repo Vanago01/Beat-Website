@@ -145,9 +145,11 @@
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    /* Everything stops, except the genre strip (it glides more slowly instead, .marquee-track)
-       and the spinning records on the plug-in cards, which only move on hover (.plugin-record). */
-    *:not(.marquee-track, .plugin-record, .plugin-record-disc), *::before, *::after {
+    /* Everything stops, except the genre strip (it glides more slowly instead, .marquee-track),
+       the spinning records on the plug-in cards, which only move on hover (.plugin-record), and what
+       slides because the visitor moved it, as in the phone's own apps: windows opening and closing
+       (.overlay-*) and the featured cards (.follows-visitor; they don't turn by themselves). */
+    *:not(.marquee-track, .plugin-record, .plugin-record-disc, .overlay-panel, .overlay-shade, .follows-visitor), *::before, *::after {
       animation-duration: 0.001ms !important;
       animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
@@ -286,8 +288,8 @@
 }
 
 /* Windows and sheets (ui/overlay.tsx) slide in, and when closed they slide back out the same way.
-   Coming in is an animation; going out is a transition, so closing one that is still coming in, or
-   opening one that is still leaving, carries on from where it is. */
+   Both ways are transitions, so closing one that is still coming in, or opening one that is still
+   leaving, carries on from where it is. */
 .overlay-panel {
   --away: translateY(100%);
   /* Sets off gently: a slide that is fastest at the start looks like the window just vanished. */
@@ -295,19 +297,26 @@
 }
 .overlay-panel[data-side="right"] { --away: translateX(100%); }
 .overlay-panel[data-side="left"] { --away: translateX(-100%); }
-.overlay-panel[data-phase="opening"] { animation: overlay-in 0.5s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+.overlay-panel[data-phase="opening"] { transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.5s ease; }
 .overlay-panel[data-phase="leaving"] { transform: var(--away); }
 .overlay-shade { transition: opacity 0.4s ease; }
-.overlay-shade[data-phase="opening"] { animation: fade-in 0.35s ease backwards; }
 .overlay-shade[data-phase="leaving"] { opacity: 0; }
 /* From tablet size up, a window sits in the middle of the screen: it rises a little and fades. */
 @media (min-width: 40rem) {
   .overlay-panel[data-side="window"] { --away: translateY(18px); transition-duration: 0.25s; }
-  .overlay-panel[data-side="window"][data-phase="opening"] { animation: overlay-in-window 0.6s var(--ease-out-expo) backwards; }
+  .overlay-panel[data-side="window"][data-phase="opening"] { transition: transform 0.6s var(--ease-out-expo), opacity 0.6s var(--ease-out-expo); }
   .overlay-panel[data-side="window"][data-phase="leaving"] { opacity: 0; }
 }
-@keyframes overlay-in { from { transform: var(--away); } }
-@keyframes overlay-in-window { from { opacity: 0; transform: var(--away); } }
+/* Where they come from when they are put on the page. */
+@starting-style {
+  .overlay-panel { transform: var(--away); }
+  .overlay-shade { opacity: 0; }
+}
+@media (min-width: 40rem) {
+  @starting-style {
+    .overlay-panel[data-side="window"] { opacity: 0; }
+  }
+}
 
 /* Equalizer "now playing" bars */
 .eq {

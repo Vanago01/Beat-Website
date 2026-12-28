@@ -12,6 +12,21 @@ export function publicUrl(bucket: PublicBucket, path: string | null | undefined)
 
 export const coverUrl = (path?: string | null) => publicUrl("covers", path);
 
+/**
+ * Covers that move: the "cover-…-m.webp" the site makes from a GIF, or the GIF itself when it
+ * couldn't be converted. Each has its first frame saved next to it as "cover-…-still.webp"
+ * (see /api/covers/animated), which is what shows until the beat plays.
+ */
+const MOVING_COVER = /(?:-m\.webp|\.gif)$/i;
+export const isMovingCover = (path?: string | null) => !!path && MOVING_COVER.test(path);
+const stillPath = (path: string) => path.replace(MOVING_COVER, "-still.webp");
+
+/** A cover as a picture that never moves: for backgrounds, link previews, the lock screen… */
+export const stillCoverUrl = (path?: string | null) => coverUrl(path && stillPath(path));
+
+/** Every file that belongs to a cover, for deleting it. */
+export const coverFiles = (path: string) => (isMovingCover(path) ? [path, stillPath(path)] : [path]);
+
 /** Pack covers live in <producer>/packs/<pack>/ and can be shared by several beats. */
 export const isPackCover = (path?: string | null) => !!path && path.split("/")[1] === "packs";
 export const avatarUrl = (path?: string | null) => publicUrl("avatars", path);

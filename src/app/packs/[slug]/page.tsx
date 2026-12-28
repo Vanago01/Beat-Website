@@ -11,7 +11,7 @@ import { Badge, Skeleton } from "@/components/ui/misc";
 import { MessageButton } from "@/components/messages/message-button";
 import { CurrencySwitch } from "@/components/layout/currency-switch";
 import { PackLicenses, PackSavings, PlayPackButton } from "@/components/packs/pack-detail-client";
-import { coverUrl } from "@/lib/storage";
+import { stillCoverUrl } from "@/lib/storage";
 import { env } from "@/lib/env";
 import { formatCompact } from "@/lib/format";
 import { beatsLabel } from "@/lib/packs";
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/packs/[slug]">): 
   const { pack } = data;
   const title = `${pack.title} — beat pack by ${pack.producer_name}`;
   const description = `${beatsLabel(pack.beats_count ?? 0)}${pack.genres?.length ? ` · ${pack.genres.join(", ")}` : ""}. License every beat in "${pack.title}" with one purchase.`;
-  const image = coverUrl(pack.cover_path);
+  const image = stillCoverUrl(pack.cover_path);
   return {
     title,
     description,
@@ -54,7 +54,7 @@ async function PackDetail({ params }: { params: PageProps<"/packs/[slug]">["para
   const data = await getPublicPack(slug);
   if (!data) notFound();
   const { pack, licenses, beats, beatsOnlyHere, beatLicenses, producer } = data;
-  const art = coverUrl(pack.cover_path);
+  const art = stillCoverUrl(pack.cover_path);
   const name = pack.producer_name ?? producer.username;
 
   const jsonLd = {
@@ -100,6 +100,7 @@ async function PackDetail({ params }: { params: PageProps<"/packs/[slug]">["para
                   path={pack.cover_path}
                   title={pack.title ?? ""}
                   seed={pack.id ?? ""}
+                  packBeats={beats.map((b) => b.id)}
                   priority
                   sizes="(max-width: 1024px) 92vw, 440px"
                   className="relative aspect-square w-full rounded-[2rem] border border-white/[0.08] shadow-[0_50px_120px_-40px_color-mix(in_oklab,var(--color-shadow)_95%,transparent)]"

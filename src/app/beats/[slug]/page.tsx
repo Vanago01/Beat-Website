@@ -14,7 +14,7 @@ import { MessageButton } from "@/components/messages/message-button";
 import { CurrencySwitch } from "@/components/layout/currency-switch";
 import { Badge, SectionHeading, Skeleton } from "@/components/ui/misc";
 import { BeatLikesHeart, BeatLikesValue } from "@/components/studio/beat-likes";
-import { coverUrl } from "@/lib/storage";
+import { stillCoverUrl } from "@/lib/storage";
 import { env } from "@/lib/env";
 import { formatCompact, formatDuration, keyName } from "@/lib/format";
 import { BEAT_STATUS_LABEL, KEY_GROUPS, MOODS, moodLabel, type BeatStatus } from "@/lib/constants";
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/beats/[slug]">): 
   if (data.packSlug) return { title: beat.title, robots: { index: false }, alternates: { canonical: `/packs/${data.packSlug}` } };
   const title = `${beat.title} — ${beat.genre_name ?? beat.genre} beat by ${beat.producer_name}`;
   const description = `${beat.bpm} BPM · ${keyName(beat.key_note, beat.key_mode, "long")} · ${beat.genre_name}. Preview and license "${beat.title}" instantly.`;
-  const image = coverUrl(beat.cover_path);
+  const image = stillCoverUrl(beat.cover_path);
   return {
     title,
     description,
@@ -78,7 +78,7 @@ async function BeatDetail({ params }: { params: PageProps<"/beats/[slug]">["para
     searchBeatsCached({ p_genres: [beat.genre], p_exclude_id: beat.id, p_sort: "trending", p_limit: 10 }),
   ]);
   const similarItems = similar.items.filter((b) => b.producer_id !== beat.producer_id).slice(0, 5);
-  const art = coverUrl(beat.cover_path);
+  const art = stillCoverUrl(beat.cover_path);
   const keyGroup = KEY_GROUPS[beat.key_group];
   const sold = !!beat.exclusive_sold_at;
 

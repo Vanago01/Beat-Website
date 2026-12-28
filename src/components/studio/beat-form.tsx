@@ -21,14 +21,13 @@ import { saveBeat } from "@/actions/beats";
 import { analyzeAudio } from "@/lib/audio-analysis";
 import { buildPath, uploadResumable, uploadSmall, type Bucket } from "@/lib/upload";
 import { prepareCover, slimMovingCover } from "@/lib/shrink-image";
-import { coverUrl, previewUrl } from "@/lib/storage";
+import { coverFiles, coverUrl, isPackCover, previewUrl } from "@/lib/storage";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatDuration } from "@/lib/format";
 import { FIRST_BEAT_MAX_BAR, FIRST_BEAT_MAX_SECONDS, START_AFTER_BARS, firstBeatAt, silenceBefore, startPoint } from "@/lib/quick-search";
 import { usePlayer } from "@/stores/player";
 import { BPM_MAX, BPM_MIN, DEFAULT_LICENSES, LICENSE_ORDER, NOTE_NAMES, UNTITLED_BEAT, type LicenseDraft, type PriceRates } from "@/lib/constants";
 import type { BeatCard, BeatLicense, BeatRow } from "@/lib/types";
-import { isPackCover } from "@/lib/storage";
 
 type Kind = "cover" | "preview" | "mp3" | "wav" | "stems";
 
@@ -262,8 +261,10 @@ function BeatEditor({
     const current = files[kind];
     // A beat pack's cover is shared by the pack and its beats: never delete it from here.
     if (current?.path && !isPackCover(current.path)) {
-      if (current.existing) replaced.current.push({ bucket: SPEC[kind].bucket, path: current.path });
-      else getSupabaseBrowserClient().storage.from(SPEC[kind].bucket).remove([current.path]).then(() => undefined);
+      const { bucket } = SPEC[kind];
+      const paths = kind === "cover" ? coverFiles(current.path) : [current.path];
+      if (current.existing) replaced.current.push(...paths.map((path) => ({ bucket, path })));
+      else getSupabaseBrowserClient().storage.from(bucket).remove(paths).then(() => undefined);
     }
   };
 
@@ -305,7 +306,7 @@ function BeatEditor({
       if (moving) path = await slimMovingCover(path);
       // Another cover was picked while this one was on its way: don't leave this one behind.
       if (controller.signal.aborted) {
-        if (kind === "cover") void getSupabaseBrowserClient().storage.from(spec.bucket).remove([path]);
+        if (kind === "cover") void getSupabaseBrowserClient().storage.from(spec.bucket).remove(coverFiles(path));
         return;
       }
       setFile(kind, { status: "done", progress: 1, name: file.name, size: file.size, path });

@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { getImageProps } from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { coverUrl } from "@/lib/storage";
+import { stillCoverUrl } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import type { BeatCard } from "@/lib/types";
 import { FeaturedBeat } from "./featured-beat";
@@ -35,7 +35,7 @@ const GLOW_FADE: [number, number][] = [
  */
 function Glow({ path, on }: { path?: string | null; on: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const art = coverUrl(path);
+  const art = stillCoverUrl(path);
   const src = art ? getImageProps({ src: art, alt: "", width: 16, height: 16 }).props.src : null;
 
   useEffect(() => {

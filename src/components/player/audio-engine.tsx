@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { registerAudioElement, usePlayer } from "@/stores/player";
-import { coverUrl, previewUrl } from "@/lib/storage";
+import { stillCoverUrl, previewUrl } from "@/lib/storage";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { env } from "@/lib/env";
 
@@ -127,7 +127,7 @@ export function AudioEngine() {
     }, 5000);
 
     if ("mediaSession" in navigator) {
-      const art = coverUrl(current.cover_path);
+      const art = stillCoverUrl(current.cover_path);
       navigator.mediaSession.metadata = new MediaMetadata({
         title: current.title,
         artist: current.producer_name,

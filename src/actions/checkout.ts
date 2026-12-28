@@ -7,7 +7,7 @@ import { getStripe, PaymentsNotConfiguredError } from "@/lib/stripe";
 import { isStripeConfigured } from "@/lib/server-env";
 import { fulfillOrder } from "@/lib/orders";
 import { env } from "@/lib/env";
-import { coverUrl } from "@/lib/storage";
+import { stillCoverUrl } from "@/lib/storage";
 import { formatPrice } from "@/lib/format";
 import { MIN_CHARGE, type Currency } from "@/lib/constants";
 import type { ActionResult } from "@/lib/types";
@@ -100,7 +100,7 @@ export async function startCheckout(input: z.input<typeof checkoutSchema>): Prom
           ...order.items
             .filter((i) => i.price > 0)
             .map((i) => {
-              const image = coverUrl(i.cover_path);
+              const image = stillCoverUrl(i.cover_path);
               return {
                 quantity: 1,
                 price_data: {

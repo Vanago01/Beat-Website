@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/safe-image";
 import { ArrowUpRight } from "lucide-react";
-import { coverUrl } from "@/lib/storage";
+import { stillCoverUrl } from "@/lib/storage";
 import { hashString } from "@/lib/utils";
 import type { GenreStat } from "@/lib/types";
 import { easedFade } from "@/lib/eased-gradient";
@@ -35,7 +35,7 @@ export function GenreTiles({ genres }: { genres: GenreStat[] }) {
 }
 
 function GenreTile({ genre: g, large, className = "" }: { genre: GenreStat; large?: boolean; className?: string }) {
-  const art = coverUrl(g.cover_path);
+  const art = stillCoverUrl(g.cover_path);
   const hue = hashString(g.slug) % 360;
   const tileArt = (
     <div

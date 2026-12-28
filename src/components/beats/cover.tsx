@@ -1,13 +1,18 @@
 import { SafeImage } from "@/components/ui/safe-image";
-import { coverUrl } from "@/lib/storage";
+import { MovingCover } from "@/components/beats/moving-cover";
+import { coverUrl, isMovingCover } from "@/lib/storage";
 import { cn, hashString } from "@/lib/utils";
 
-/** Beat artwork with a generative fallback for beats without a cover. */
+/**
+ * Beat artwork with a generative fallback for beats without a cover. A moving cover (from a GIF)
+ * moves only while its beat plays.
+ */
 export function BeatCover({
   path,
   src: picked,
   title,
   seed,
+  packBeats,
   sizes = "(max-width: 768px) 50vw, 280px",
   priority,
   loading,
@@ -18,7 +23,10 @@ export function BeatCover({
   /** A picture to show in place of the stored one (a cover still being uploaded). */
   src?: string | null;
   title: string;
+  /** The beat's id (or the pack's, for a pack's cover). */
   seed?: string;
+  /** For a pack's cover: it moves while a beat with the same cover plays, or one of these beats (ids). */
+  packBeats?: string[];
   sizes?: string;
   priority?: boolean;
   /** "eager" loads the picture even while it is out of view (a carousel's next card). */
@@ -28,19 +36,21 @@ export function BeatCover({
 }) {
   const src = picked || coverUrl(path);
   if (src) {
+    const picture = {
+      alt: `${title} — cover art`,
+      sizes,
+      priority,
+      className: "object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]",
+      // A picture that can't load gets the same artwork as a beat without a cover.
+      fallback: <GeneratedCover title={title} seed={seed} showTitle={showTitle} className="absolute inset-0" />,
+    };
     return (
       <div className={cn("force-dark relative overflow-hidden bg-ink-800", className)}>
-        <SafeImage
-          src={src}
-          alt={`${title} — cover art`}
-          fill
-          sizes={sizes}
-          priority={priority}
-          loading={priority ? undefined : loading}
-          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
-          // A picture that can't load gets the same artwork as a beat without a cover.
-          fallback={<GeneratedCover title={title} seed={seed} showTitle={showTitle} className="absolute inset-0" />}
-        />
+        {!picked && path && isMovingCover(path) ? (
+          <MovingCover path={path} beatId={seed} packBeats={packBeats} loading={loading} {...picture} />
+        ) : (
+          <SafeImage src={src} fill loading={priority ? undefined : loading} {...picture} />
+        )}
       </div>
     );
   }

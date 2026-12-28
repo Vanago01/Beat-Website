@@ -7,7 +7,7 @@ import { PlayButton } from "@/components/beats/play-button";
 import { FavoriteButton } from "@/components/beats/favorite-button";
 import { Price } from "@/components/beats/price";
 import { Waveform } from "@/components/player/waveform";
-import { coverUrl } from "@/lib/storage";
+import { stillCoverUrl } from "@/lib/storage";
 import { formatDuration, keyName } from "@/lib/format";
 import { toPlayerBeat, usePlayer } from "@/stores/player";
 import { useLicenseModal } from "@/stores/license-modal";
@@ -37,7 +37,7 @@ export function FeaturedBeat({
   const play = usePlayer((s) => s.play);
   const openLicenses = useLicenseModal((s) => s.openFor);
   const pb = toPlayerBeat(beat);
-  const art = coverUrl(beat.cover_path);
+  const art = stillCoverUrl(beat.cover_path);
 
   return (
     <div className="relative">

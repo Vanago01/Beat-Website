@@ -18,7 +18,7 @@ import { Modal } from "@/components/ui/overlay";
 import { savePack } from "@/actions/packs";
 import { buildPath, uploadSmall } from "@/lib/upload";
 import { prepareCover, slimMovingCover } from "@/lib/shrink-image";
-import { coverUrl } from "@/lib/storage";
+import { coverFiles, coverUrl } from "@/lib/storage";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { bpmLabel, formatPrice, keyName } from "@/lib/format";
 import { BEAT_STATUS_LABEL, type BeatStatus, type LicenseDraft, type PriceRates } from "@/lib/constants";
@@ -203,7 +203,7 @@ function PackEditor({
     const controller = new AbortController();
     coverAbort.current = controller;
     // Replacing a cover that was only uploaded in this session: tidy it up.
-    if (cover?.path && !cover.existing) void getSupabaseBrowserClient().storage.from("covers").remove([cover.path]);
+    if (cover?.path && !cover.existing) void getSupabaseBrowserClient().storage.from("covers").remove(coverFiles(cover.path));
     setLocalCover(URL.createObjectURL(file));
     setCover({ status: "uploading", progress: 0, name: file.name, size: file.size, path: null });
     try {
@@ -216,7 +216,7 @@ function PackEditor({
       await uploadSmall("covers", path, file);
       if (prepared.moving) path = await slimMovingCover(path);
       // Another cover was picked while this one was on its way: don't leave this one behind.
-      if (controller.signal.aborted) return void getSupabaseBrowserClient().storage.from("covers").remove([path]);
+      if (controller.signal.aborted) return void getSupabaseBrowserClient().storage.from("covers").remove(coverFiles(path));
       setCover({ status: "done", progress: 1, name: file.name, size: file.size, path });
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -226,7 +226,7 @@ function PackEditor({
 
   const removeCover = () => {
     coverAbort.current?.abort();
-    if (cover?.path && !cover.existing) void getSupabaseBrowserClient().storage.from("covers").remove([cover.path]);
+    if (cover?.path && !cover.existing) void getSupabaseBrowserClient().storage.from("covers").remove(coverFiles(cover.path));
     setLocalCover(null);
     setCover(null);
   };

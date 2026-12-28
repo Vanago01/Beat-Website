@@ -11,7 +11,16 @@ import type { BeatCard as BeatCardType, SearchResult } from "@/lib/types";
 
 type Sort = "newest" | "popular" | "best_selling";
 
-export function ProducerBeats({ producerId, initial }: { producerId: string; initial: SearchResult<BeatCardType> }) {
+export function ProducerBeats({
+  producerId,
+  initial,
+  showTotal = true,
+}: {
+  producerId: string;
+  initial: SearchResult<BeatCardType>;
+  /** Off when the tab above already says how many there are. */
+  showTotal?: boolean;
+}) {
   const [sort, setSort] = useState<Sort>("newest");
   const [items, setItems] = useState(initial.items);
   const [total, setTotal] = useState(initial.total);
@@ -44,9 +53,11 @@ export function ProducerBeats({ producerId, initial }: { producerId: string; ini
   return (
     <div>
       <div className="mb-6 flex items-center justify-between gap-4">
-        <p className="text-sm text-ink-300">
-          <strong className="text-white">{total}</strong> beats available
-        </p>
+        {showTotal && (
+          <p className="text-sm text-ink-300">
+            <strong className="text-white">{total}</strong> beats available
+          </p>
+        )}
         <Segmented<Sort>
           value={sort}
           onChange={setSort}

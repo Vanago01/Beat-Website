@@ -9,6 +9,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/misc";
 import { SocialIcon } from "@/components/layout/social-icon";
 import { ProducerBeats } from "@/components/home/producer-beats";
+import { ProducerTabs } from "@/components/home/producer-tabs";
 import { OwnProfileLink } from "@/components/home/own-profile-link";
 import { MessageButton } from "@/components/messages/message-button";
 import { FollowButton, FollowStats } from "@/components/profile/follow";
@@ -60,7 +61,7 @@ async function Producer({ params }: { params: PageProps<"/producers/[username]">
   const name = p.producer_name || p.display_name || p.username;
   const producer = isSellerRole(p.role);
   const [beats, packs] = producer
-    ? await Promise.all([searchBeatsCached({ p_producer_id: p.id, p_sort: "newest", p_limit: 24 }), getPublishedPacks(12, p.id)])
+    ? await Promise.all([searchBeatsCached({ p_producer_id: p.id, p_sort: "newest", p_limit: 24 }), getPublishedPacks(60, p.id)])
     : [null, []];
   const socials = (p.social_links ?? {}) as Record<string, unknown>;
   const links = SOCIAL_FIELDS.map((f) => ({ ...f, url: safeUrl(socials[f.key]) })).filter((l) => l.url);
@@ -71,6 +72,15 @@ async function Producer({ params }: { params: PageProps<"/producers/[username]">
       className="absolute inset-0"
       style={{ background: `radial-gradient(80% 120% at 20% 0%, hsl(${hue} 70% 50% / 0.55), transparent 60%), radial-gradient(70% 100% at 90% 100%, hsl(${(hue + 70) % 360} 70% 45% / 0.45), transparent 60%), var(--color-ink-900)` }}
     />
+  );
+
+  const beatsList = beats && <ProducerBeats producerId={p.id} initial={beats} showTotal={packs.length === 0} />;
+  const packsList = (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-10 pt-2 sm:grid-cols-3 xl:grid-cols-4">
+      {packs.map((pk) => (
+        <PackCard key={pk.id} pack={pk} />
+      ))}
+    </div>
   );
 
   return (
@@ -141,23 +151,17 @@ async function Producer({ params }: { params: PageProps<"/producers/[username]">
             )}
           </aside>
           {beats && (
-            <div className="min-w-0 space-y-12">
-              {packs.length > 0 && (
+            <div className="min-w-0">
+              {packs.length === 0 ? (
+                beatsList
+              ) : beats.total === 0 ? (
+                // Beats in a pack on sale are only shown inside the pack.
                 <section>
                   <h2 className="mb-5 font-display text-2xl font-bold tracking-tight">Beat packs</h2>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 xl:grid-cols-4">
-                    {packs.map((pk) => (
-                      <PackCard key={pk.id} pack={pk} />
-                    ))}
-                  </div>
+                  {packsList}
                 </section>
-              )}
-              {/* Beats in a pack on sale are only shown inside the pack. */}
-              {(beats.total > 0 || packs.length === 0) && (
-                <section>
-                  {packs.length > 0 && <h2 className="mb-5 font-display text-2xl font-bold tracking-tight">Beats</h2>}
-                  <ProducerBeats producerId={p.id} initial={beats} />
-                </section>
+              ) : (
+                <ProducerTabs beats={beatsList} beatsCount={beats.total} packs={packsList} packsCount={packs.length} />
               )}
             </div>
           )}

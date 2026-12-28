@@ -4,6 +4,9 @@ import { BeatCover } from "@/components/beats/cover";
 import { Price } from "@/components/beats/price";
 import { beatsLabel, packHref, type PackCardRow } from "@/lib/packs";
 
+// A card doesn't know its beats: its cover moves with the beats that share it.
+const NO_IDS: string[] = [];
+
 /** A beat pack in a grid: cover with a stack effect, title, producer and "from" price. */
 export function PackCard({
   pack,
@@ -30,6 +33,7 @@ export function PackCard({
           src={coverSrc}
           title={pack.title ?? ""}
           seed={pack.id ?? ""}
+          packBeats={NO_IDS}
           priority={priority}
           className="relative aspect-square w-full rounded-2xl border border-white/[0.08] transition duration-500 group-hover:-translate-y-0.5"
         />

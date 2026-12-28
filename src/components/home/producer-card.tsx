@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SafeImage } from "@/components/ui/safe-image";
 import { BadgeCheck } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { coverUrl } from "@/lib/storage";
+import { stillCoverUrl } from "@/lib/storage";
 import { formatCompact } from "@/lib/format";
 import type { ProducerSummary } from "@/lib/types";
 import { easedFade, veil } from "@/lib/eased-gradient";
@@ -22,7 +22,7 @@ export function ProducerCard({ producer }: { producer: ProducerSummary }) {
           {covers.length ? (
             covers.map((c) => (
               <div key={c} className="relative h-full flex-1">
-                <SafeImage src={coverUrl(c)!} alt="" fill sizes="120px" className="object-cover blur-[2px] saturate-150" />
+                <SafeImage src={stillCoverUrl(c)!} alt="" fill sizes="120px" className="object-cover blur-[2px] saturate-150" />
               </div>
             ))
           ) : (

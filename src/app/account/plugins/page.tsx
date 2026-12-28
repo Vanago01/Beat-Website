@@ -10,7 +10,7 @@ import { Badge, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/account/page-skeleton";
 import { formatPrice } from "@/lib/format";
-import { PLUGIN_LIST, pluginHref, type PluginListItem } from "@/lib/plugin-catalog";
+import { PLUGIN_LIST, pluginHref, pluginPlatforms, type PluginListItem } from "@/lib/plugin-catalog";
 import { compareVersions, PLATFORM_LABEL, PLUGIN_PLATFORMS, type PluginDownloadInfo, type PluginPlatform } from "@/lib/plugin-files";
 import { getPluginDownloads } from "@/lib/plugins";
 import { canDownloadPlugin, isMissingPurchasesTable } from "@/lib/plugin-purchases";
@@ -198,7 +198,10 @@ async function PluginsList() {
         const bought = !free && purchase?.status === "paid";
         // The site's admins (signed in with two-factor) download and use a plug-in that costs money without buying it.
         const licensed = free || bought;
-        const updates = allowed && PLUGIN_PLATFORMS.some((platform) => {
+        const computers = plugin.offline
+          ? "As many as you like. It works offline and never asks you to sign in."
+          : "As many as you like. Sign in once on each, in the plug-in, with this account; then it works offline too.";
+        const updates = allowed && pluginPlatforms(plugin.slug).some((platform) => {
           const mine = last[platform];
           const top = newest[platform];
           return !!(mine && top && (!mine.version || compareVersions(top.version, mine.version) > 0));
@@ -271,13 +274,13 @@ async function PluginsList() {
                           <span className="tabular-nums">{formatPrice(purchase.amount, purchase.currency, { exact: true })}</span>
                         </Row>
                       )}
-                      <Row label="Computers">As many as you like. Sign in once on each, in the plug-in, with this account; then it works offline too.</Row>
+                      <Row label="Computers">{computers}</Row>
                       <Row label="Your music">Yours to release and sell, commercial or not. No credit or royalties owed.</Row>
                     </>
                   ) : (
                     <>
                       <Row label="Owner">You run this site, so {plugin.name} is yours to download and use without buying it.</Row>
-                      <Row label="Computers">As many as you like. Sign in once on each, in the plug-in, with this account; then it works offline too.</Row>
+                      <Row label="Computers">{computers}</Row>
                     </>
                   )}
                 </dl>
@@ -306,13 +309,14 @@ async function PluginsList() {
                 ) : (
                   <>
                     <ul className="mt-1 divide-y divide-white/[0.05]">
-                      {PLUGIN_PLATFORMS.map((platform) => (
+                      {pluginPlatforms(plugin.slug).map((platform) => (
                         <PlatformLine key={platform} plugin={plugin} platform={platform} mine={last[platform]} newest={newest[platform]} allowed={allowed} />
                       ))}
                     </ul>
                     <p className="mt-3 text-xs leading-relaxed text-ink-400">
-                      Install an update over the version you have: your settings and your sign-in stay. The plug-in also tells you when a new
-                      version is out.
+                      {plugin.offline
+                        ? "Install an update over the version you have: your settings stay. The plug-in works offline, so look here for new versions."
+                        : "Install an update over the version you have: your settings and your sign-in stay. The plug-in also tells you when a new version is out."}
                     </p>
                   </>
                 )}

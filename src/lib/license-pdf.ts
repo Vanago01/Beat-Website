@@ -198,6 +198,8 @@ export async function buildLicensePdf(input: LicensePdfInput): Promise<Uint8Arra
 export interface PluginLicencePdfInput {
   pluginName: string;
   formats: string;
+  /** The plug-in never goes online, so there is no signing in inside it. */
+  offline: boolean;
   holderName: string;
   holderEmail: string;
   /** Bought: the purchase. Null: a free plug-in, licensed with the account. */
@@ -239,7 +241,7 @@ export async function buildPluginLicencePdf(input: PluginLicencePdfInput): Promi
 
   w.heading("What the licence allows");
   w.text(
-    `You may install and use ${name} on as many of your own computers as you like. On each computer you sign in once, in the plug-in, with the ${env.siteName} account named above; after that it also works offline.`,
+    `You may install and use ${name} on as many of your own computers as you like. ${input.offline ? "It works offline and does not ask you to sign in." : `On each computer you sign in once, in the plug-in, with the ${env.siteName} account named above; after that it also works offline.`}`,
     { size: 10, gap: 8 },
   );
   w.text(
@@ -250,7 +252,7 @@ export async function buildPluginLicencePdf(input: PluginLicencePdfInput): Promi
 
   w.heading("Restrictions");
   w.text(
-    `The licence belongs to the account named above and can't be transferred. You may not share your account or the installers, sell, rent or lend ${name}, or change it or take it apart to get around the sign-in.${input.purchase ? " A refunded purchase ends the licence." : ""}`,
+    `The licence belongs to the account named above and can't be transferred. You may not share your account or the installers, sell, rent or lend ${name}, or change it or take it apart${input.offline ? "" : " to get around the sign-in"}.${input.purchase ? " A refunded purchase ends the licence." : ""}`,
     { size: 10, gap: 8 },
   );
 

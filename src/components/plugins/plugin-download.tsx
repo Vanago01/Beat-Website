@@ -7,7 +7,8 @@ import { Check, CircleAlert, Download, LockKeyhole, RefreshCw } from "lucide-rea
 import { useAuth } from "@/components/providers/auth-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/misc";
-import { formatFileSize, PLATFORM_LABEL, PLUGIN_PLATFORMS, type PluginDownloadInfo, type PluginPlatform } from "@/lib/plugin-files";
+import { pluginPlatforms, type PluginSlug } from "@/lib/plugin-catalog";
+import { formatFileSize, PLATFORM_LABEL, type PluginDownloadInfo, type PluginPlatform } from "@/lib/plugin-files";
 
 type Files = Partial<Record<PluginPlatform, PluginDownloadInfo>>;
 
@@ -31,7 +32,7 @@ function fileLine(file: PluginDownloadInfo | undefined) {
  * (/api/plugins/<plugin>/download) - this only decides what to show.
  * `note` replaces the line under the buttons (a plug-in that was bought isn't "free for members").
  */
-export function PluginDownload({ plugin, files, note: memberNote }: { plugin: string; files: Files; note?: string }) {
+export function PluginDownload({ plugin, files, note: memberNote }: { plugin: PluginSlug; files: Files; note?: string }) {
   const { user, loading } = useAuth();
   const params = useSearchParams();
   // set by the download address when it could not hand out the file
@@ -69,9 +70,10 @@ export function PluginDownload({ plugin, files, note: memberNote }: { plugin: st
       </ol>
     </div>
   );
+  const systems = pluginPlatforms(plugin);
   // the visitor's own system first
-  const platforms = [...PLUGIN_PLATFORMS].sort((a, b) => Number(b === own) - Number(a === own));
-  const available = PLUGIN_PLATFORMS.some((platform) => files[platform]);
+  const platforms = [...systems].sort((a, b) => Number(b === own) - Number(a === own));
+  const available = systems.some((platform) => files[platform]);
 
   if (loading) {
     return (
@@ -100,7 +102,7 @@ export function PluginDownload({ plugin, files, note: memberNote }: { plugin: st
           </Link>
         </p>
         <dl className="mt-6 grid gap-2 border-t border-white/[0.07] pt-5 text-sm">
-          {PLUGIN_PLATFORMS.map((platform) => (
+          {systems.map((platform) => (
             <div key={platform} className="flex items-baseline justify-between gap-4">
               <dt className="text-ink-200">{PLATFORM_LABEL[platform]}</dt>
               <dd className="font-mono text-xs text-ink-400">{fileLine(files[platform])}</dd>

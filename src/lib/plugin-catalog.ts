@@ -3,6 +3,8 @@
  * entry here, its page at /plugins/<slug>, and its installers in the plug-in
  * bucket under <slug>/ (see README, "Plug-in downloads").
  */
+import { PLATFORM_LABEL, PLUGIN_PLATFORMS, type PluginPlatform } from "./plugin-files";
+
 export interface PluginPrices {
   eur: number;
   pln: number;
@@ -46,9 +48,31 @@ export interface PluginListing {
    * a sale, a card without a label says how much is taken off.
    */
   badge?: string;
+  /**
+   * The systems it is made for. Leave out for Windows and Mac: a system without an
+   * installer then says "Coming soon". One that isn't listed isn't mentioned at all.
+   */
+  platforms?: readonly PluginPlatform[];
+  /** It never goes online: no signing in inside the plug-in, and no notice of new versions there. */
+  offline?: boolean;
 }
 
 export const PLUGIN_CATALOG = {
+  loam: {
+    name: "Loam",
+    category: "Chords and melodies",
+    formats: "VST3 · Windows",
+    // $10. The euro and złoty prices are the same amount at the site's own rates
+    // (€1 = $1.15 = 4.25 zł), in whole euros and złoty.
+    price: { eur: 900, pln: 3700, usd: 1000 },
+    image: "/plugins/loam/main.webp",
+    imageSize: { width: 1920, height: 1222 },
+    tagline: "Pick a mood, get the MIDI",
+    color: "#4c9f59",
+    badge: "New",
+    platforms: ["windows"],
+    offline: true,
+  },
   nebula: {
     name: "NEBULA",
     category: "Vocal mixing",
@@ -105,6 +129,18 @@ export type PluginListItem = PluginListing & { slug: PluginSlug };
 export const PLUGIN_LIST: PluginListItem[] = (Object.keys(PLUGIN_CATALOG) as PluginSlug[]).map((slug) => ({ slug, ...PLUGIN_CATALOG[slug] }));
 
 export const pluginHref = (slug: PluginSlug) => `/plugins/${slug}`;
+
+/** The systems a plug-in is made for, whether or not their installers are out. */
+export function pluginPlatforms(slug: PluginSlug): readonly PluginPlatform[] {
+  const listing: PluginListing = PLUGIN_CATALOG[slug];
+  return listing.platforms ?? PLUGIN_PLATFORMS;
+}
+
+/** Those systems in words: "Windows and Mac", "Windows or Mac", or just "Windows". */
+export const pluginSystems = (slug: PluginSlug, word: "and" | "or" = "and") =>
+  pluginPlatforms(slug)
+    .map((platform) => PLATFORM_LABEL[platform])
+    .join(` ${word} `);
 
 /** How much is taken off the price before the discount, in whole percent (0 without a discount). */
 export function discountPercent(price: number | null | undefined, listPrice: number | null | undefined) {

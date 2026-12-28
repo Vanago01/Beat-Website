@@ -6,7 +6,7 @@ import { getStripe } from "./stripe";
 import { emailLayout, escapeHtml, sendEmail } from "./email";
 import { env } from "./env";
 import { formatPrice } from "./format";
-import { PLUGIN_CATALOG, pluginHref, type PluginListing, type PluginSlug } from "./plugin-catalog";
+import { PLUGIN_CATALOG, pluginHref, pluginSystems, type PluginListing, type PluginSlug } from "./plugin-catalog";
 import { loadPluginPricing } from "./plugin-prices";
 import type { Currency } from "./constants";
 import type { Viewer } from "./auth";
@@ -180,15 +180,16 @@ export async function sendPluginPurchaseEmail(purchaseId: string) {
   const name = isPluginSlug(purchase.plugin) ? PLUGIN_CATALOG[purchase.plugin].name : purchase.plugin;
   const page = `${env.siteUrl}${isPluginSlug(purchase.plugin) ? pluginHref(purchase.plugin) : "/plugins"}#download`;
   const price = formatPrice(purchase.amount, purchase.currency, { exact: true });
+  const systems = (word: "and" | "or") => (isPluginSlug(purchase.plugin) ? pluginSystems(purchase.plugin, word) : "your computer");
 
   await sendEmail({
     to: purchase.buyer_email,
     subject: `${name} is yours - ${env.siteName} purchase #${purchase.purchase_number}`,
-    text: `Thank you for buying ${name} (${price}, purchase #${purchase.purchase_number}). Download it for Windows or Mac at ${page} - sign in with this email address. You can download it there again whenever you need it. Your licence and the newest version are always in your account: ${env.siteUrl}/account/plugins`,
+    text: `Thank you for buying ${name} (${price}, purchase #${purchase.purchase_number}). Download it for ${systems("or")} at ${page} - sign in with this email address. You can download it there again whenever you need it. Your licence and the newest version are always in your account: ${env.siteUrl}/account/plugins`,
     html: emailLayout({
       preheader: `${name} is ready to download.`,
       heading: `${name} is yours`,
-      body: `<p style="margin:0 0 16px">Thank you - your payment was successful. ${escapeHtml(name)} is ready to download for Windows and Mac, and you can download it again from its page whenever you need it.</p>
+      body: `<p style="margin:0 0 16px">Thank you - your payment was successful. ${escapeHtml(name)} is ready to download for ${systems("and")}, and you can download it again from its page whenever you need it.</p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
         <tr><td style="padding:10px 0;border-bottom:1px solid #1d1d25;"><strong style="color:#f6f6f9">${escapeHtml(name)}</strong><br><span style="font-size:13px;color:#8c8c9c">Plug-in · purchase #${purchase.purchase_number}</span></td><td align="right" style="padding:10px 0;border-bottom:1px solid #1d1d25;color:#f6f6f9;white-space:nowrap">${price}</td></tr>
         <tr><td style="padding:14px 0 0;color:#f6f6f9;font-weight:600">Total</td><td align="right" style="padding:14px 0 0;color:#f6f6f9;font-weight:600">${price}</td></tr></table>

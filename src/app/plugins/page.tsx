@@ -6,7 +6,7 @@ import { getPluginPricing } from "@/lib/plugin-prices";
 
 export const metadata: Metadata = {
   title: "Plugins",
-  description: "Plug-ins for producers: effects for your DAW, for Windows and Mac. See what each one does, what it costs and how to get it.",
+  description: "Plug-ins for producers: effects for your DAW, and one that writes MIDI. See what each one does, what it costs and how to get it.",
 };
 
 export default async function PluginsPage() {
@@ -15,7 +15,7 @@ export default async function PluginsPage() {
     <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-8 sm:px-6 md:pt-12 lg:px-8">
       <header className="mb-10 flex flex-col gap-3 md:mb-12">
         <h1 className="font-display text-5xl font-extrabold tracking-[-0.045em] md:text-7xl">Plugins</h1>
-        <p className="max-w-xl text-ink-300">Effects for your DAW, for Windows and Mac. Open one to see what it does and how to get it.</p>
+        <p className="max-w-xl text-ink-300">Plug-ins for your DAW. Open one to see what it does, what it runs on and how to get it.</p>
       </header>
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">

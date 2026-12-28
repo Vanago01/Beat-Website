@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getViewer } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isPluginSlug, PLUGINS } from "@/lib/plugins";
+import type { PluginListing } from "@/lib/plugin-catalog";
 import { buildPluginLicencePdf } from "@/lib/license-pdf";
 
 /**
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/plugins/
   const back = (notice: string) => NextResponse.redirect(new URL(`/account/plugins?notice=${notice}`, request.url), 303);
   const viewer = await getViewer();
   if (!viewer?.profile) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent("/account/plugins")}`, request.url));
-  const listing = PLUGINS[plugin];
+  const listing: PluginListing = PLUGINS[plugin];
 
   try {
     const admin = createSupabaseAdminClient();
@@ -52,6 +53,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/plugins/
     const pdf = await buildPluginLicencePdf({
       pluginName: listing.name,
       formats: listing.formats,
+      offline: listing.offline ?? false,
       holderName: profile.display_name || profile.username,
       holderEmail: viewer.email ?? "",
       purchase,

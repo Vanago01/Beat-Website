@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
 import { getImageProps } from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { stillCoverUrl } from "@/lib/storage";
@@ -33,7 +33,7 @@ const GLOW_FADE: [number, number][] = [
  * stretches. It looks like a heavy blur, but there is nothing to blur again on any frame while
  * the cards move over it.
  */
-function Glow({ path, on }: { path?: string | null; on: boolean }) {
+const Glow = memo(function Glow({ path, on }: { path?: string | null; on: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const art = stillCoverUrl(path);
   const src = art ? getImageProps({ src: art, alt: "", width: 16, height: 16 }).props.src : null;
@@ -78,17 +78,33 @@ function Glow({ path, on }: { path?: string | null; on: boolean }) {
   }, [src]);
 
   // The fade from one beat's glow to the next is on the outside, the slow pulse on the inside,
-  // so neither cuts the other short (all the pulses keep in step: they start together).
+  // so neither cuts the other short. Only the glow that shows pulses (and the one fading out, until
+  // it is gone), all in step: they count from the same moment.
+  const [pulsing, setPulsing] = useState(on);
+  if (on && !pulsing) setPulsing(true);
+  const pulse = useRef<HTMLDivElement>(null);
+  const first = useRef(on);
+  useEffect(() => {
+    if (on) {
+      const beat = pulse.current?.getAnimations({ subtree: true }).find((a) => "animationName" in a);
+      if (beat && !first.current) beat.startTime = 0;
+      return;
+    }
+    first.current = false;
+    const t = setTimeout(() => setPulsing(false), 1500);
+    return () => clearTimeout(t);
+  }, [on]);
+  const beating = pulsing ? "animate-glow" : "";
   return (
-    <div className={cn("absolute inset-0 transition-opacity duration-700", on ? "opacity-100" : "opacity-0")}>
+    <div ref={pulse} className={cn("absolute inset-0 transition-opacity duration-700", on ? "opacity-100" : "opacity-0")}>
       {src ? (
-        <canvas ref={canvas} width={64} height={96} className="h-full w-full animate-glow" />
+        <canvas ref={canvas} width={64} height={96} className={cn("h-full w-full", beating)} />
       ) : (
-        <div className="h-full w-full animate-glow" style={{ background: FALLBACK_GLOW, maskImage: FALLBACK_MASK, WebkitMaskImage: FALLBACK_MASK }} />
+        <div className={cn("h-full w-full", beating)} style={{ background: FALLBACK_GLOW, maskImage: FALLBACK_MASK, WebkitMaskImage: FALLBACK_MASK }} />
       )}
     </div>
   );
-}
+});
 
 /** Where a card sits on the ring: sideways shift (in card widths), size, turn, darkening, opacity. */
 type Pose = { x: number; s: number; ry: number; dim: number; a: number };
@@ -135,9 +151,20 @@ function pose(o: number, m: number): Pose {
   return { ...p, x: p.x * side, ry: p.ry * side };
 }
 
-function cardStyle(p: Pose, z: number) {
+/**
+ * On touch screens the cards stay flat: only a sliver of the ones behind shows there, and Safari
+ * sorts turned cards by depth, so they can cut into the one in front as they pass.
+ */
+const TOUCH = "(hover: none), (pointer: coarse)";
+const onTouchChange = (changed: () => void) => {
+  const mq = matchMedia(TOUCH);
+  mq.addEventListener("change", changed);
+  return () => mq.removeEventListener("change", changed);
+};
+
+function cardStyle(p: Pose, z: number, flat: boolean) {
   return {
-    transform: `translateX(${(p.x * 100).toFixed(2)}%) rotateY(${p.ry.toFixed(2)}deg) scale(${p.s.toFixed(4)})`,
+    transform: `translateX(${(p.x * 100).toFixed(2)}%) ${flat ? "" : `rotateY(${p.ry.toFixed(2)}deg) `}scale(${p.s.toFixed(4)})`,
     zIndex: z,
     opacity: p.a.toFixed(3),
   };
@@ -168,6 +195,10 @@ function springAt(x0: number, v0: number, t: number) {
 
 const TILT_EASE = "transform 0.8s var(--ease-out-expo)";
 
+// How far the ring turns for a card's width of dragging. The card in front swings out faster than
+// the ring turns, and at this rate it stays under the finger until it makes way for the next one.
+const DRAG = 0.82;
+
 // The cards' contents are drawn again only when what they show changes, not on every turn.
 const Card = memo(FeaturedBeat);
 
@@ -187,6 +218,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
   // Two beats alone make no ring: they are drawn twice, so there is a card on each side.
   const ring = useMemo(() => (n === 2 ? [...beats, ...beats] : beats), [beats, n]);
   const m = ring.length;
+  const flat = useSyncExternalStore(onTouchChange, () => matchMedia(TOUCH).matches, () => false);
 
   const stage = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLDivElement | null)[]>([]);
@@ -242,16 +274,17 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     };
   }, [many, lean]);
 
-  /** Follow the card in front (the glow, the dots, the lean) as the ring passes turn `r`. */
-  const follow = useCallback(
+  /**
+   * The card in front at turn `r` takes over (the glow, the dots, the lean). Called as a turn
+   * starts, for the card it is going to: half-way through, the page redrawing would cost a frame.
+   */
+  const face = useCallback(
     (r: number) => {
-      rotation.current = r;
       const f = ((Math.round(r) % m) + m) % m;
-      if (f !== frontRef.current) {
-        frontRef.current = f;
-        setFront(f);
-        lean();
-      }
+      if (f === frontRef.current) return;
+      frontRef.current = f;
+      setFront(f);
+      lean();
     },
     [m, lean],
   );
@@ -275,7 +308,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
       for (let i = 0; i < m; i++) {
         const p = pose(around(i, r, m), m);
         // Only what changed is written: an unchanged opacity costs the browser nothing.
-        const next = cardStyle(p, 0);
+        const next = cardStyle(p, 0, flat);
         const dim = p.dim.toFixed(3);
         const was = (written.current[i] ||= { transform: "", zIndex: -1, opacity: "", dim: "" });
         const el = cards.current[i];
@@ -287,16 +320,18 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
         if (shade && was.dim !== dim) shade.style.opacity = was.dim = dim;
       }
       stack(r);
-      follow(r);
+      rotation.current = r;
     },
-    [m, stack, follow],
+    [m, stack, flat],
   );
 
   // The turn under way. Its path is worked out when it starts and handed to the browser, which
   // moves the cards itself: that stays smooth even while the page is busy with something else,
   // and the page does not have to be redrawn on every frame.
   const motion = useRef<{ anims: Animation[]; x0: number; v0: number; goal: number; seconds: number } | null>(null);
-  const raf = useRef(0);
+  const dragFrame = useRef(0);
+  // The next change of which card is on top while a turn is under way.
+  const passing = useRef(0);
 
   /** How far into the turn under way the browser is, in seconds. */
   const elapsed = () => {
@@ -308,7 +343,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
   const finish = useCallback(() => {
     const mo = motion.current;
     if (!mo) return;
-    cancelAnimationFrame(raf.current);
+    clearTimeout(passing.current);
     motion.current = null;
     draw(mo.goal);
     mo.anims.forEach((a) => a.cancel());
@@ -321,7 +356,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
    */
   const hold = useCallback(
     (ahead = 0) => {
-      cancelAnimationFrame(raf.current);
+      clearTimeout(passing.current);
       const mo = motion.current;
       if (!mo) return { r: rotation.current, v: 0 };
       const t = Math.min(mo.seconds, elapsed() + ahead);
@@ -342,8 +377,10 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
       // On from wherever the ring is and as fast as it is going, so a second click mid-turn
       // carries straight on.
       const now = hold(1 / 60);
-      const v0 = withSpeed ?? now.v;
       const x0 = now.r - to;
+      let v0 = withSpeed ?? now.v;
+      // Never so fast towards its place that it would shoot past it and have to come back.
+      if (v0 * x0 < 0) v0 = Math.sign(v0) * Math.min(Math.abs(v0), SPRING * Math.abs(x0));
       let seconds = 0;
       while (seconds < 4) {
         const { x, v } = springAt(x0, v0, seconds);
@@ -352,6 +389,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
       }
       if (seconds === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
         draw(to);
+        face(to);
         setSettled(to);
         return;
       }
@@ -359,11 +397,17 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
       const points = Math.max(2, Math.ceil(seconds * 60));
       const cardPath: Keyframe[][] = Array.from({ length: m }, () => []);
       const shadePath: Keyframe[][] = Array.from({ length: m }, () => []);
+      // The moments two cards pass each other, when the order they are stacked in changes.
+      const passes: { at: number; r: number }[] = [];
+      let order = layering(now.r, m).join();
       for (let k = 0; k <= points; k++) {
         const r = k === points ? to : to + springAt(x0, v0, (k / points) * seconds).x;
+        const next = layering(r, m).join();
+        if (next !== order) passes.push({ at: (k / points) * seconds, r });
+        order = next;
         for (let i = 0; i < m; i++) {
           const p = pose(around(i, r, m), m);
-          const { transform, opacity } = cardStyle(p, 0);
+          const { transform, opacity } = cardStyle(p, 0, flat);
           cardPath[i].push({ transform, opacity });
           shadePath[i].push({ opacity: p.dim.toFixed(3) });
         }
@@ -378,29 +422,30 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
       }
       const mo = { anims, x0, v0, goal: to, seconds };
       motion.current = mo;
-      // Meanwhile, each frame: which card is on top, and which one is in front.
-      const tick = () => {
-        if (motion.current !== mo) return;
-        const t = elapsed();
-        if (t >= seconds) return finish();
-        const r = to + springAt(x0, v0, t).x;
-        stack(r);
-        follow(r);
-        raf.current = requestAnimationFrame(tick);
+      face(to);
+      // Nothing runs on each frame meanwhile; the page only steps in when two cards pass.
+      const pass = () => {
+        const next = passes.shift();
+        if (!next) return;
+        passing.current = window.setTimeout(() => {
+          if (motion.current !== mo) return;
+          stack(next.r);
+          pass();
+        }, Math.max(0, (next.at - elapsed()) * 1000));
       };
-      raf.current = requestAnimationFrame(tick);
-      // Also when the tab was in the background, where there are no frames.
+      pass();
       anims[0]?.finished.then(
         () => motion.current === mo && finish(),
         () => {},
       );
     },
-    [m, hold, draw, stack, follow, finish],
+    [m, flat, hold, draw, stack, face, finish],
   );
 
   useEffect(
     () => () => {
-      cancelAnimationFrame(raf.current);
+      clearTimeout(passing.current);
+      cancelAnimationFrame(dragFrame.current);
       motion.current?.anims.forEach((a) => a.cancel());
     },
     [],
@@ -490,41 +535,43 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
     if (!s || s.id !== e.pointerId) return;
     const dx = e.clientX - s.x;
     if (!s.moving) {
-      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - s.y)) return;
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - s.y)) return;
       s.moving = true;
       hold();
       s.from = s.r = rotation.current;
-      s.at = performance.now();
+      s.at = e.timeStamp;
       s.x = e.clientX;
       e.currentTarget.setPointerCapture(e.pointerId);
       return;
     }
-    // The ring follows the finger (a card's width of dragging is a little over one place);
-    // its speed is kept for the let-go.
-    const r = s.from - dx / (s.width * 0.8);
-    const now = performance.now();
-    const dt = (now - s.at) / 1000;
+    // The card follows the finger; the ring's speed is kept for the let-go. The cards are moved
+    // once per frame, however many times the finger is reported in between.
+    const r = s.from - (dx / s.width) * DRAG;
+    const dt = (e.timeStamp - s.at) / 1000;
     if (dt > 0) s.v = 0.7 * ((r - s.r) / dt) + 0.3 * s.v;
     s.r = r;
-    s.at = now;
-    draw(r);
+    s.at = e.timeStamp;
+    cancelAnimationFrame(dragFrame.current);
+    dragFrame.current = requestAnimationFrame(() => draw(r));
   };
   const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
     const s = swipe.current;
     if (!s || s.id !== e.pointerId) return;
     swipe.current = null;
     if (!s.moving) return;
+    cancelAnimationFrame(dragFrame.current);
+    draw(s.r);
     swiped.current = true;
     setTimeout(() => (swiped.current = false), 0);
-    // Settle where the ring was heading: a quarter of the way, or a flick, is enough to go on to
-    // the next card; never more than two away.
-    const v = performance.now() - s.at > 100 ? 0 : s.v;
-    const moved = rotation.current - s.from;
-    const flick = Math.abs(v) > 1 && Math.abs(moved) > 0.04;
+    // Settle where the ring was heading: a fifth of the way, or a flick, is enough to go on to
+    // the next card. One card per swipe, however quick.
+    const v = e.timeStamp - s.at > 100 ? 0 : s.v;
+    const moved = s.r - s.from;
+    const flick = Math.abs(v) > 0.7 && Math.abs(moved) > 0.03;
     const start = Math.round(s.from);
-    let to = Math.round(rotation.current + v * 0.2);
-    if (to === start && (flick || Math.abs(moved) > 0.25)) to = start + Math.sign(flick ? v : moved);
-    turnTo(Math.max(start - 2, Math.min(start + 2, to)), v);
+    let to = Math.round(s.r + v * 0.2);
+    if (to === start && (flick || Math.abs(moved) > 0.2)) to = start + Math.sign(flick ? v : moved);
+    turnTo(Math.max(start - 1, Math.min(start + 1, to)), v);
   };
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -587,7 +634,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
         }}
         onDragStart={(e) => e.preventDefault()}
         aria-label="Featured beats: use the arrow keys to turn"
-        className="group/ring relative mx-auto grid w-[min(400px,calc(100%_-_64px))] touch-pan-y items-center outline-none [perspective:1400px] lg:w-[min(400px,calc(100%_-_96px))]"
+        className="group/ring relative mx-auto grid w-[min(400px,calc(100%_-_64px))] touch-pan-y items-center outline-none [@media(hover:hover)_and_(pointer:fine)]:[perspective:1400px] lg:w-[min(400px,calc(100%_-_96px))]"
       >
         {/* The shadow under the card in front stays put; whichever card comes to the front lands
             on it (a shadow on every card would make each one much bigger to move). */}
@@ -614,7 +661,7 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
                 // Keyboard focus on the ring shows on the card in front.
                 isFront && "group-focus-visible/ring:ring-2 group-focus-visible/ring:ring-accent/60",
               )}
-              style={cardStyle(p, z[i])}
+              style={cardStyle(p, z[i], flat)}
             >
               {/* Solid underneath the card's glass, so the cards behind never show through it
                   (and nothing behind it needs blurring while the ring turns). */}
@@ -624,8 +671,8 @@ export function FeaturedCarousel({ beats, queue, label }: { beats: BeatCard[]; q
                 }}
                 inert={isFront ? undefined : true}
                 className={cn(
-                  // Its own layer, so leaning it to the mouse never redraws the card.
-                  "rounded-[2rem] bg-ink-850 will-change-transform",
+                  // Its own layer (with a mouse), so leaning towards it never redraws the card.
+                  "rounded-[2rem] bg-ink-850 [@media(hover:hover)_and_(pointer:fine)]:will-change-transform",
                   // Nothing inside a moving card is frosted (blurring what is behind it again on
                   // every frame is what made the turns stutter): the small labels on the artwork
                   // get a darker plain background instead, and the shadow is drawn once, below.

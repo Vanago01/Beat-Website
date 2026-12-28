@@ -20,6 +20,12 @@ function resample(peaks: number[], count: number) {
   return out;
 }
 
+/**
+ * How far a beat has played (0..1), in steps of about a pixel on a phone. The line is redrawn only
+ * when it has moved a step (some ten times a second), not on every frame.
+ */
+export const progressStep = (p: number) => Math.round(Math.min(1, Math.max(0, p)) * 1500) / 1500;
+
 /** Decorative stand-in used only when a beat has no analysed waveform. */
 function placeholderPeaks(seed: string, count: number) {
   let h = hashString(seed) || 1;
@@ -56,6 +62,7 @@ export function Waveform({
   onSeekStart?: (fraction: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const played = useRef<HTMLDivElement>(null);
   // One gradient per waveform. Sharing an id per beat broke the played part
   // whenever another copy sat first in the page but hidden (e.g. a page Next.js
   // keeps in the background after navigating): url(#id) then pointed at it.
@@ -73,18 +80,21 @@ export function Waveform({
 
   // Smooth progress straight from the audio element (no React re-render per frame).
   useEffect(() => {
-    const el = ref.current;
+    const el = played.current;
     if (!el) return;
-    if (!isActive) {
-      el.style.setProperty("--p", "0");
-      return;
-    }
+    // Set on the played part alone: a variable on the whole waveform makes the browser work out
+    // the style of every bar again each time.
+    let shown = -1;
+    const show = (p: number) => {
+      if (p !== shown) el.style.clipPath = `inset(0 ${((1 - (shown = p)) * 100).toFixed(3)}% 0 0)`;
+    };
+    if (!isActive) return show(0);
     let raf = 0;
     const tick = () => {
       const audio = getAudioElement();
       const d = audio?.duration && Number.isFinite(audio.duration) ? audio.duration : duration || 0;
       const p = audio && d ? audio.currentTime / d : 0;
-      el.style.setProperty("--p", String(Math.min(1, Math.max(0, p))));
+      show(progressStep(p));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -119,7 +129,7 @@ export function Waveform({
     <div
       ref={ref}
       className={cn("group/wave relative w-full select-none", interactive && "cursor-pointer", className)}
-      style={{ height, ["--p" as string]: 0 }}
+      style={{ height }}
       role={interactive ? "slider" : undefined}
       aria-label={interactive ? "Seek" : undefined}
       aria-valuemin={interactive ? 0 : undefined}
@@ -148,7 +158,7 @@ export function Waveform({
       onClick={(e) => e.stopPropagation()}
     >
       {svg("color-mix(in oklab, var(--color-white) 16%, transparent)")}
-      <div className="absolute inset-0" style={{ clipPath: "inset(0 calc((1 - var(--p)) * 100%) 0 0)" }}>
+      <div ref={played} className="absolute inset-0" style={{ clipPath: "inset(0 100% 0 0)" }}>
         <svg viewBox={`0 0 ${width} 100`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
           <defs>
             <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="0">

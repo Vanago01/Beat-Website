@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronDown, Pause, Play, ShoppingBag, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from "lucide-react";
 import { getAudioElement, usePlayer } from "@/stores/player";
 import { useLicenseModal } from "@/stores/license-modal";
-import { Waveform } from "./waveform";
+import { progressStep, Waveform } from "./waveform";
 import { BeatCover } from "@/components/beats/cover";
 import { FavoriteButton } from "@/components/beats/favorite-button";
 import { Price } from "@/components/beats/price";
@@ -17,10 +17,11 @@ function ProgressLine({ className }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let raf = 0;
+    let shown = -1;
     const tick = () => {
       const a = getAudioElement();
-      const p = a && a.duration ? a.currentTime / a.duration : 0;
-      if (ref.current) ref.current.style.transform = `scaleX(${p})`;
+      const p = progressStep(a && a.duration ? a.currentTime / a.duration : 0);
+      if (ref.current && p !== shown) ref.current.style.transform = `scaleX(${(shown = p)})`;
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -68,7 +69,8 @@ function VolumeControl() {
   );
 }
 
-const EXIT_MS = 380;
+// Long enough for the bar, or the full-screen player when it is stopped from there, to slide away.
+const EXIT_MS = 560;
 
 export function PlayerBar() {
   const live = usePlayer((s) => s.current);
